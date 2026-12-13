@@ -411,7 +411,11 @@ header .container { display: flex; align-items: center; justify-content: space-b
     font-family: var(--font-mono);
     font-size: 0.7rem;
     letter-spacing: 0.02em;
+    opacity: 0;
+    transition: opacity 0.25s ease;
 }
+/* the readout only shows once the lens has opened wide enough to hold it */
+#hero.is-wide .lens-coords, #hero.is-wide .lens-hint { opacity: 1; }
 /* the readout sits inside the lens, so it's written in the other sky's ink */
 .lens-hud { --hud-ink: #ece6d9; --hud-dim: rgba(236, 230, 217, 0.62); }
 [data-theme="dark"] .lens-hud { --hud-ink: #172120; --hud-dim: rgba(23, 33, 32, 0.6); }

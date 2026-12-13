@@ -345,13 +345,18 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!hero || !chart) return;
 
         const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
-        const st = { x: 0, y: 0, r: 0, tx: 0, ty: 0, tr: 0, raf: 0, opening: false };
+        // e is how lively the pointer has been (0..1): the lens rests at a quarter
+        // of its size and only opens up while someone is actually sweeping it around
+        const st = { x: 0, y: 0, r: 0, tx: 0, ty: 0, tr: 0, raf: 0, opening: false, e: 0, moved: 0, px: null, py: null };
         const baseR = () => Math.max(96, Math.min(170, hero.clientWidth * 0.1));
+        const REST = 0.25, HOLD = 450, FADE = 1300;
+        const target = () => baseR() * (REST + (1 - REST) * st.e);
 
         function paint() {
             hero.style.setProperty('--lx', `${st.x}px`);
             hero.style.setProperty('--ly', `${st.y}px`);
             hero.style.setProperty('--lens', `${st.r}px`);
+            hero.classList.toggle('is-wide', st.r > baseR() * 0.7);
             const sky = chart.toSky(st.x, st.y);
             coords.textContent = `α ${chart.fmtRA(sky.ra)}   δ ${chart.fmtDec(sky.dec)}`;
             hint.textContent = theme.current() === 'light'
@@ -359,23 +364,32 @@ document.addEventListener('DOMContentLoaded', function() {
                 : (canHover ? 'click for daylight' : 'tap for daylight');
         }
 
-        function loop() {
+        function loop(now) {
             const k = REDUCED_MOTION ? 1 : 0.2;
+            // after a short hold, the energy drains away and the lens shrinks back
+            if (canHover && st.e > 0 && hero.classList.contains('is-lensing')) {
+                const idle = now - st.moved;
+                if (idle > HOLD) st.e = Math.max(0, st.e - (now - (st.last || now)) / FADE);
+                st.tr = target();
+            }
+            st.last = now;
             st.x += (st.tx - st.x) * k;
             st.y += (st.ty - st.y) * k;
             if (!st.opening) st.r += (st.tr - st.r) * (REDUCED_MOTION ? 1 : 0.14);
             paint();
             const still = Math.abs(st.tx - st.x) < 0.3 && Math.abs(st.ty - st.y) < 0.3 && Math.abs(st.tr - st.r) < 0.3;
-            st.raf = still && !st.opening ? 0 : requestAnimationFrame(loop);
+            st.raf = still && !st.opening && st.e === 0 ? 0 : requestAnimationFrame(loop);
+            if (!st.raf) st.last = 0;
         }
         const kick = () => { if (!st.raf) st.raf = requestAnimationFrame(loop); };
 
-        // the opening peek: the lens settles over the galaxy (by day only;
-        // at night the galaxy is already out)
+        // the opening peek: a small porthole of night over the galaxy (by day
+        // only; at night the galaxy is already out)
         function peek() {
-            const [gx, gy, R] = chart.center();
+            const [gx, gy] = chart.center();
             st.x = st.tx = gx; st.y = st.ty = gy;
-            st.tr = theme.current() === 'light' ? Math.min(R * 1.25, baseR() * 1.4) : 0;
+            st.e = 0;
+            st.tr = theme.current() === 'light' ? baseR() * REST : 0;
             hero.classList.toggle('is-peeking', st.tr > 0);
             kick();
         }
@@ -384,12 +398,16 @@ document.addEventListener('DOMContentLoaded', function() {
         if (canHover) {
             hero.addEventListener('pointermove', e => {
                 const r = hero.getBoundingClientRect();
-                st.tx = e.clientX - r.left; st.ty = e.clientY - r.top; st.tr = baseR();
+                const x = e.clientX - r.left, y = e.clientY - r.top;
+                if (st.px !== null) st.e = Math.min(1, st.e + Math.hypot(x - st.px, y - st.py) / 420);
+                st.px = x; st.py = y; st.moved = performance.now();
+                st.tx = x; st.ty = y; st.tr = target();
                 hero.classList.add('is-lensing'); hero.classList.remove('is-peeking');
                 kick();
             });
             hero.addEventListener('pointerleave', () => {
                 hero.classList.remove('is-lensing');
+                st.e = 0; st.px = st.py = null;
                 st.tr = 0; kick();
             });
         }
@@ -399,7 +417,13 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.target.closest('a, button') || st.r < 20) return;
             const r = hero.getBoundingClientRect();
             const px = e.clientX - r.left, py = e.clientY - r.top;
-            if (Math.hypot(px - st.x, py - st.y) > st.r) return;
+            const dist = Math.hypot(px - st.x, py - st.y);
+            if (!canHover && st.r < baseR() * 0.7) {
+                if (dist > st.r + 28) return;
+                st.e = 1; st.tr = baseR(); kick();
+                return;
+            }
+            if (dist > st.r) return;
             const next = theme.current() === 'light' ? 'dark' : 'light';
             const full = Math.hypot(Math.max(st.x, r.width - st.x), Math.max(st.y, r.height - st.y));
             if (REDUCED_MOTION) { swap(); return; }
@@ -414,7 +438,8 @@ document.addEventListener('DOMContentLoaded', function() {
             function swap() {
                 st.opening = false;
                 st.r = 0;
-                st.tr = canHover && hero.matches(':hover') ? baseR() : 0;
+                st.e = 0;
+                st.tr = canHover && hero.matches(':hover') ? baseR() * REST : 0;
                 paint();                          // collapse the lens in the same frame as the theme flips
                 theme.apply(next);
                 hero.classList.remove('is-peeking');
