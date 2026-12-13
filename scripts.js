@@ -7,255 +7,423 @@ document.addEventListener('DOMContentLoaded', function() {
     const main = document.querySelector('main');
     if (header) header.classList.add('loaded');
     if (main) main.classList.add('loaded');
-    animateCounters();
 
-    // --- Animated Stat Counters ---
-    function animateCounters() {
-        const counters = document.querySelectorAll('.stat-value');
-        counters.forEach(counter => {
-            const target = parseFloat(counter.getAttribute('data-target'));
-            const decimals = parseInt(counter.getAttribute('data-decimals'), 10) || 0;
-            const useDecimals = decimals > 0;
-            if (REDUCED_MOTION) {
-                counter.textContent = useDecimals ? target.toFixed(decimals) : target;
-                return;
-            }
-            const duration = 1800;
-            const startTime = performance.now();
-
-            function update(currentTime) {
-                const elapsed = currentTime - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-                // Ease-out cubic
-                const eased = 1 - Math.pow(1 - progress, 3);
-                const current = target * eased;
-                counter.textContent = useDecimals ? current.toFixed(decimals) : Math.floor(current);
-                if (progress < 1) requestAnimationFrame(update);
-                else counter.textContent = useDecimals ? target.toFixed(decimals) : target;
-            }
-            requestAnimationFrame(update);
-        });
-    }
-
-    // --- Hero: the odd shooting star ---
-    (function initSpace() {
-        const space = document.querySelector('.space');
-        if (!space || REDUCED_MOTION) return;
-
-        function shoot() {
-            const star = document.createElement('span');
-            star.className = 'shooting-star';
-            star.style.left = `${Math.random() * 50}%`;
-            star.style.top = `${5 + Math.random() * 45}%`;
-            space.appendChild(star);
-            star.addEventListener('animationend', () => star.remove(), { once: true });
-            setTimeout(shoot, 7000 + Math.random() * 9000);
+    // --- Theme: light by default, the choice is remembered ---
+    const theme = (function initTheme() {
+        const root = document.documentElement;
+        const btn = document.querySelector('.theme-toggle');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const listeners = [];
+        const current = () => (root.dataset.theme === 'dark' ? 'dark' : 'light');
+        function apply(t) {
+            root.dataset.theme = t;
+            if (btn) btn.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+            if (meta) meta.content = t === 'dark' ? '#0e1416' : '#e8ece9';
+            try { localStorage.setItem('theme', t); } catch (e) {}
+            listeners.forEach(fn => fn(t));
         }
-        setTimeout(shoot, 2500);
+        // a circular wipe out from (x, y) where the browser supports view transitions
+        function set(t, x, y) {
+            if (t === current()) return;
+            if (!document.startViewTransition || REDUCED_MOTION || x == null) { apply(t); return; }
+            const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+            root.style.setProperty('--wx', `${x}px`);
+            root.style.setProperty('--wy', `${y}px`);
+            root.style.setProperty('--wr', `${r}px`);
+            document.startViewTransition(() => apply(t));
+        }
+        apply(current());
+        if (btn) btn.addEventListener('click', () => {
+            const r = btn.getBoundingClientRect();
+            set(current() === 'dark' ? 'light' : 'dark', r.left + r.width / 2, r.top + r.height / 2);
+        });
+        return { current, set, apply, onChange: fn => listeners.push(fn) };
     })();
 
-    // --- Ambient Cursor Glow ---
-    const cursorGlow = document.getElementById('cursor-glow');
-    if (cursorGlow) {
-        document.addEventListener('mousemove', (e) => {
-            cursorGlow.style.left = e.clientX + 'px';
-            cursorGlow.style.top = e.clientY + 'px';
-        });
-    }
+    // --- Hero: a meteor shower, every streak falling away from one radiant.
+    //     Each meteor is spawned in the day and the night layer at once. ---
+    const meteorShower = (function initMeteors() {
+        const fields = [...document.querySelectorAll('[data-meteors]')];
+        if (!fields.length || REDUCED_MOTION) return { storm() {} };
+        let storm = false;
 
-    // --- Three.js Background with Mouse Parallax ---
-    function initThreeJS() {
-        const canvas = document.getElementById('bg-canvas');
-        if (!canvas || !window.THREE) return;
-
-        const scene = new THREE.Scene();
-
-        const frustumSize = 100;
-        const aspect = window.innerWidth / window.innerHeight;
-        const camera = new THREE.OrthographicCamera(
-            frustumSize * aspect / -2,
-            frustumSize * aspect / 2,
-            frustumSize / 2,
-            frustumSize / -2,
-            1, 1000
-        );
-        camera.position.z = 10;
-
-        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-        const particles = [];
-        const geometry = new THREE.IcosahedronGeometry(1, 0);
-
-        for (let i = 0; i < 150; i++) {
-            const isCyan = Math.random() < 0.12;
-            const material = new THREE.MeshBasicMaterial({
-                color: isCyan ? 0x00ffc3 : 0xffffff,
-                wireframe: true,
-                transparent: true,
-                opacity: isCyan ? 0.3 : 0.18
+        function streak(delay) {
+            const props = {
+                '--angle': `${140 + Math.random() * 22}deg`,
+                '--len': `${80 + Math.random() * 120}px`,
+                '--travel': `${300 + Math.random() * 380}px`,
+                '--dur': `${0.9 + Math.random() * 0.9}s`
+            };
+            if (storm) props['--hue'] = Math.floor(Math.random() * 360);
+            const left = `${35 + Math.random() * 65}%`;
+            const top = `${Math.random() * 60}%`;
+            fields.forEach(field => {
+                const m = document.createElement('span');
+                m.className = 'meteor';
+                Object.entries(props).forEach(([k, v]) => m.style.setProperty(k, v));
+                m.style.left = left;
+                m.style.top = top;
+                m.style.animationDelay = `${delay}ms`;
+                field.appendChild(m);
+                m.addEventListener('animationend', () => m.remove(), { once: true });
             });
-
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.position.x = (Math.random() - 0.5) * (frustumSize * aspect);
-            mesh.position.y = (Math.random() - 0.5) * frustumSize;
-            mesh.position.z = (Math.random() - 0.5) * 20;
-            mesh.rotation.x = Math.random() * 2 * Math.PI;
-            mesh.rotation.y = Math.random() * 2 * Math.PI;
-            const scale = Math.random() * 0.4 + 0.2;
-            mesh.scale.set(scale, scale, scale);
-            mesh.userData.velocity = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.04,
-                (Math.random() - 0.5) * 0.04,
-                0
-            );
-            scene.add(mesh);
-            particles.push(mesh);
         }
 
-        // Constellation lines between nearby particles
-        const LINK_DIST = 9;
-        const MAX_LINKS = 300;
-        const linkGeo = new THREE.BufferGeometry();
-        const linkPos = new Float32Array(MAX_LINKS * 2 * 3);
-        linkGeo.setAttribute('position', new THREE.BufferAttribute(linkPos, 3));
-        const linkMat = new THREE.LineBasicMaterial({ color: 0x00ffc3, transparent: true, opacity: 0.09 });
-        const linkMesh = new THREE.LineSegments(linkGeo, linkMat);
-        scene.add(linkMesh);
+        function burst() {
+            if (!document.hidden) {
+                const n = storm ? 6 + Math.floor(Math.random() * 6) : 1 + Math.floor(Math.random() * 3);
+                for (let i = 0; i < n; i++) streak(i * (120 + Math.random() * 260));
+            }
+            setTimeout(burst, storm ? 500 : 2600 + Math.random() * 4200);
+        }
+        setTimeout(burst, 900);
+        return { storm(on) { storm = on; } };
+    })();
 
-        function updateLinks() {
-            let n = 0;
-            for (let i = 0; i < particles.length && n < MAX_LINKS; i++) {
-                const a = particles[i].position;
-                for (let j = i + 1; j < particles.length && n < MAX_LINKS; j++) {
-                    const b = particles[j].position;
-                    const dx = a.x - b.x, dy = a.y - b.y;
-                    if (dx * dx + dy * dy < LINK_DIST * LINK_DIST) {
-                        const o = n * 6;
-                        linkPos[o] = a.x;     linkPos[o + 1] = a.y; linkPos[o + 2] = a.z;
-                        linkPos[o + 3] = b.x; linkPos[o + 4] = b.y; linkPos[o + 5] = b.z;
-                        n++;
-                    }
+    /* ============================================================
+       HERO NIGHT — a star chart of M51 (the Whirlpool Galaxy)
+       Position and size are real (J2000): NGC 5194 at
+       RA 13h 29m 52.7s, Dec +47° 11′ 43″, about 11.2′ × 6.9′;
+       NGC 5195 about 4.3′ north and 7.6s of RA east of it.
+       North is up and east is left, as on a real plate, so the
+       grid, labels and the lens readout all agree with each other.
+       The galaxy is drawn once: real galaxies don't visibly turn.
+       ============================================================ */
+    const chart = (function initGalaxy() {
+        const hero = document.getElementById('hero');
+        const canvas = document.getElementById('galaxy');
+        if (!hero || !canvas) return null;
+        const ctx = canvas.getContext('2d');
+
+        const RA0 = 13 * 3600 + 29 * 60 + 52.7;              // seconds of time
+        const DEC0 = 47 + 11 / 60 + 43 / 3600;               // degrees
+        const COS_DEC = Math.cos(DEC0 * Math.PI / 180);
+        const COMP = { ra: 7.6, dec: 255 };                    // NGC 5195 offset: +7.6 s of RA, +255″ of Dec
+        const PITCH = 20 * Math.PI / 180;                      // M51's arms are wound at roughly 20°
+
+        let W = 0, H = 0, cx = 0, cy = 0, R = 0, scale = 1;   // scale: arcseconds per CSS pixel
+
+        let seed = 51;
+        const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+        const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(2 * Math.PI * rand());
+
+        // sky ↔ screen
+        const toScreen = (dRAsec, dDecArcsec) => [cx - (dRAsec * 15 * COS_DEC) / scale, cy - dDecArcsec / scale];
+        function toSky(x, y) {
+            const xi = -(x - cx) * scale;                      // arcsec, east positive
+            const eta = -(y - cy) * scale;                     // arcsec, north positive
+            return { ra: RA0 + xi / (15 * COS_DEC), dec: DEC0 + eta / 3600 };
+        }
+        const pad = (n, w = 2) => String(n).padStart(w, '0');
+        function fmtRA(sec, dp = 1) {
+            sec = ((sec % 86400) + 86400) % 86400;
+            const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+            return `${pad(h)}ʰ${pad(m)}ᵐ${s.toFixed(dp).padStart(dp ? dp + 3 : 2, '0')}ˢ`;
+        }
+        function fmtDec(deg, withSec = true) {
+            const sign = deg < 0 ? '−' : '+';
+            let a = Math.abs(deg) * 3600;
+            const d = Math.floor(a / 3600); a -= d * 3600;
+            const m = Math.floor(a / 60); const s = Math.round(a - m * 60);
+            return withSec ? `${sign}${d}°${pad(m)}′${pad(s)}″` : `${sign}${d}°${pad(m)}′`;
+        }
+
+        function layout() {
+            const r = hero.getBoundingClientRect();
+            W = r.width; H = r.height;
+            const narrow = W < 760;
+            // on phones the galaxy gets its own band above the name (see .hero-content in CSS)
+            const band = Math.min(innerHeight * 0.46, 380);
+            cx = narrow ? W * 0.55 : W * 0.72;
+            cy = narrow ? 64 + (band - 64) / 2 : H * 0.34;
+            R = narrow ? Math.min(W * 0.27, (band - 64) * 0.42) : Math.min(W * 0.155, H * 0.23, 250);
+            scale = (11.2 * 60) / (2.3 * R);                   // the visible disc spans ~11.2′
+        }
+
+        // --- the galaxy itself, face-on, on an offscreen canvas ---
+        function renderGalaxy(dpr) {
+            const size = Math.ceil(R * 2.6);
+            const off = document.createElement('canvas');
+            off.width = off.height = Math.ceil(size * dpr);
+            const g = off.getContext('2d');
+            g.scale(dpr, dpr);
+            const o = size / 2;
+            g.globalCompositeOperation = 'lighter';
+            seed = 51;
+
+            const dot = (x, y, r, col, a) => { g.fillStyle = `rgba(${col},${a})`; g.fillRect(o + x - r / 2, o + y - r / 2, r, r); };
+
+            // where arm 0 must end so that it reaches towards NGC 5195
+            const [kx, ky] = toScreen(COMP.ra, COMP.dec);
+            const toComp = Math.atan2((ky - cy) / 0.92, kx - cx);
+            const r0 = 0.12 * R, rEnd = 1.0 * R;
+            const windAt = r => Math.log(r / r0) / Math.tan(PITCH);
+            const phase = toComp - windAt(rEnd);
+
+            // diffuse exponential disc: most of a spiral's light is between the arms
+            const disc = g.createRadialGradient(o, o, 0, o, o, R * 1.1);
+            disc.addColorStop(0, 'rgba(220,214,205,0.28)');
+            disc.addColorStop(0.45, 'rgba(170,185,215,0.08)');
+            disc.addColorStop(1, 'rgba(160,175,210,0)');
+            g.fillStyle = disc;
+            g.fillRect(0, 0, size, size);
+            for (let i = 0; i < 7000; i++) {
+                const r = -Math.log(rand() + 1e-6) * 0.32 * R, t = rand() * Math.PI * 2;
+                dot(Math.cos(t) * r, Math.sin(t) * r, 1, '205,212,232', 0.13);
+            }
+            // two logarithmic arms: young blue stars, pink H II regions on the leading edge
+            for (let k = 0; k < 2; k++) {
+                const end = k ? rEnd * 0.86 : rEnd;          // the southern arm is the shorter one
+                for (let i = 0; i < 6500; i++) {
+                    const r = r0 + Math.pow(rand(), 0.85) * (end - r0);
+                    const t = windAt(r) + phase + k * Math.PI;
+                    const spread = gauss() * 0.075 * R * (0.35 + r / R);
+                    const x = Math.cos(t) * r - Math.sin(t) * spread, y = Math.sin(t) * r + Math.cos(t) * spread;
+                    const warm = rand() < 0.22;
+                    const fade = 1.15 - 0.55 * (r / R);           // surface brightness falls off outwards
+                    dot(x, y, rand() < 0.06 ? 1.6 : 1, warm ? '255,236,214' : '178,204,255', (0.16 + rand() * 0.34) * fade);
+                }
+                for (let i = 0; i < 240; i++) {
+                    const r = r0 * 2 + rand() * (rEnd * 0.9 - r0 * 2);
+                    const t = windAt(r) + phase + k * Math.PI + 0.06;
+                    const x = Math.cos(t) * r + gauss() * 3, y = Math.sin(t) * r + gauss() * 3;
+                    g.fillStyle = `rgba(255,120,170,${0.35 + rand() * 0.35})`;
+                    g.beginPath(); g.arc(o + x, o + y, 0.6 + rand() * 1.1, 0, Math.PI * 2); g.fill();
                 }
             }
-            linkGeo.setDrawRange(0, n * 2);
-            linkGeo.attributes.position.needsUpdate = true;
+            // the old, warm bulge
+            for (let i = 0; i < 2600; i++) {
+                const r = Math.abs(gauss()) * 0.09 * R, t = rand() * Math.PI * 2;
+                dot(Math.cos(t) * r, Math.sin(t) * r, 1, '255,214,170', 0.5);
+            }
+            const core = g.createRadialGradient(o, o, 0, o, o, R * 0.32);
+            core.addColorStop(0, 'rgba(255,236,205,0.9)');
+            core.addColorStop(0.25, 'rgba(255,210,160,0.25)');
+            core.addColorStop(1, 'rgba(255,200,150,0)');
+            g.fillStyle = core;
+            g.fillRect(0, 0, size, size);
+
+            // dust lanes on the inner (trailing) edge of each arm
+            g.globalCompositeOperation = 'destination-out';
+            for (let k = 0; k < 2; k++) {
+                for (let i = 0; i < 1400; i++) {
+                    const r = r0 * 1.4 + rand() * (rEnd * 0.85 - r0 * 1.4);
+                    const t = windAt(r) + phase + k * Math.PI - 0.13;
+                    const x = Math.cos(t) * r + gauss() * 2.2, y = Math.sin(t) * r + gauss() * 2.2;
+                    g.fillStyle = 'rgba(0,0,0,0.22)';
+                    g.beginPath(); g.arc(o + x, o + y, 1.6, 0, Math.PI * 2); g.fill();
+                }
+            }
+
+            // a soft glow from a blurred copy of itself
+            g.globalCompositeOperation = 'lighter';
+            if ('filter' in g) {
+                g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+                g.filter = `blur(${Math.round(5 * dpr)}px)`;
+                g.globalAlpha = 0.7;
+                g.drawImage(off, 0, 0);
+                g.restore();
+            }
+            return { off, size };
         }
 
-        // Mouse parallax tracking
-        let targetMouseX = 0;
-        let targetMouseY = 0;
-        document.addEventListener('mousemove', (e) => {
-            targetMouseX = (e.clientX / window.innerWidth - 0.5) * 4;
-            targetMouseY = (e.clientY / window.innerHeight - 0.5) * 4;
-        });
+        function draw() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            layout();
+            canvas.width = Math.round(W * dpr);
+            canvas.height = Math.round(H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+            seed = 7;
 
-        window.addEventListener('resize', () => {
-            const newAspect = window.innerWidth / window.innerHeight;
-            camera.left = frustumSize * newAspect / -2;
-            camera.right = frustumSize * newAspect / 2;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            if (REDUCED_MOTION) renderer.render(scene, camera);
-        });
+            // field stars
+            for (let i = 0; i < Math.round(W * H / 3500); i++) {
+                const b = Math.pow(rand(), 3);
+                ctx.fillStyle = `rgba(236,232,222,${0.15 + b * 0.75})`;
+                const sz = b > 0.85 ? 1.6 : 1;
+                ctx.fillRect(rand() * W, rand() * H, sz, sz);
+            }
 
-        if (REDUCED_MOTION) {
-            updateLinks();
-            renderer.render(scene, camera);
-            return;
-        }
+            // RA / Dec graticule: Dec every 2′, RA every 10 s of time
+            const teal = a => `rgba(111,216,193,${a})`;
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = teal(0.09);
+            ctx.font = '10px "Geist Mono", ui-monospace, monospace';
+            ctx.fillStyle = teal(0.45);
+            const narrow = W < 760;
+            const labelFloor = narrow ? cy + R * 1.5 : H;      // keep labels out of the text on phones
+            const top = toSky(0, 0).dec, bottom = toSky(0, H).dec;
+            for (let d = Math.ceil(bottom * 30) / 30; d <= top; d += 1 / 30) {
+                const y = cy - (d - DEC0) * 3600 / scale;
+                ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
+                if (y < labelFloor && y > 96) { ctx.textAlign = 'right'; ctx.fillText(fmtDec(d, false), W - 12, y - 5); }
+            }
+            const raStep = narrow ? 30 : 10;
+            const raL = toSky(W, 0).ra, raR = toSky(0, 0).ra;
+            for (let a = Math.ceil(raL / 10) * 10; a <= raR; a += 10) {
+                const x = cx - (a - RA0) * 15 * COS_DEC / scale;
+                ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke();
+                if (Math.round(a) % raStep === 0) { ctx.textAlign = 'left'; ctx.fillText(fmtRA(a, 0), x + 5, 82); }
+            }
 
-        const animate = () => {
-            requestAnimationFrame(animate);
+            // the galaxy: tilted ~20° from face-on, position angle as on the sky
+            const { off, size } = renderGalaxy(dpr);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.translate(cx, cy);
+            ctx.scale(1, 0.92);
+            ctx.drawImage(off, -size / 2, -size / 2, size, size);
+            ctx.restore();
 
-            // Smooth camera parallax toward mouse
-            camera.position.x += (targetMouseX - camera.position.x) * 0.025;
-            camera.position.y += (-targetMouseY - camera.position.y) * 0.025;
+            // NGC 5195 and the tidal bridge reaching for it
+            const [kx, ky] = toScreen(COMP.ra, COMP.dec);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const comp = ctx.createRadialGradient(kx, ky, 0, kx, ky, R * 0.24);
+            comp.addColorStop(0, 'rgba(255,226,190,0.85)');
+            comp.addColorStop(0.3, 'rgba(255,205,160,0.22)');
+            comp.addColorStop(1, 'rgba(255,200,150,0)');
+            ctx.fillStyle = comp;
+            ctx.beginPath(); ctx.arc(kx, ky, R * 0.24, 0, Math.PI * 2); ctx.fill();
+            seed = 5195;
+            for (let i = 0; i < 700; i++) {
+                const t = Math.pow(rand(), 0.6), ang = Math.atan2(ky - cy, kx - cx);
+                const sx = cx + Math.cos(ang) * R * 1.0, sy = cy + Math.sin(ang) * R * 0.92;
+                const x = sx + (kx - sx) * t + gauss() * 6 * (1 - t * 0.6), y = sy + (ky - sy) * t + gauss() * 6 * (1 - t * 0.6);
+                ctx.fillStyle = `rgba(200,212,240,${0.12 + rand() * 0.25})`;
+                ctx.fillRect(x, y, 1, 1);
+            }
+            ctx.restore();
 
-            const bounds = {
-                x: (frustumSize * window.innerWidth / window.innerHeight) / 2,
-                y: frustumSize / 2
+            // catalogue labels with leader lines
+            ctx.strokeStyle = teal(0.5);
+            ctx.fillStyle = teal(0.85);
+            ctx.textAlign = 'left';
+            const label = (x0, y0, x1, y1, lines) => {
+                ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1 + 18, y1); ctx.stroke();
+                lines.forEach((t, i) => {
+                    ctx.font = i ? '10px "Geist Mono", ui-monospace, monospace' : '11px "Geist Mono", ui-monospace, monospace';
+                    ctx.fillStyle = teal(i ? 0.55 : 0.9);
+                    ctx.fillText(t, x1 + 24, y1 + 4 + i * 15);
+                });
             };
+            if (W >= 760) {
+                label(cx + R * 0.78, cy + R * 0.55, cx + R * 1.12, cy + R * 0.86, ['M51 · NGC 5194', 'SA(s)bc pec', '11.2′ × 6.9′']);
+                label(kx + R * 0.12, ky - R * 0.08, kx + R * 0.5, ky - R * 0.3, ['NGC 5195']);
+            }
 
-            particles.forEach(p => {
-                p.position.add(p.userData.velocity);
-                if (p.position.x > bounds.x + 2) p.position.x = -bounds.x - 2;
-                if (p.position.x < -bounds.x - 2) p.position.x = bounds.x + 2;
-                if (p.position.y > bounds.y + 2) p.position.y = -bounds.y - 2;
-                if (p.position.y < -bounds.y - 2) p.position.y = bounds.y + 2;
-                p.rotation.y += 0.001;
+            // compass (north up, east left) and a 1′ scale bar
+            if (narrow) return;                                 // no room for the compass on a phone
+            const bx = W - 64, by = 128;
+            ctx.strokeStyle = teal(0.6); ctx.fillStyle = teal(0.7);
+            ctx.font = '10px "Geist Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
+            ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - 26); ctx.moveTo(bx, by); ctx.lineTo(bx - 26, by); ctx.stroke();
+            ctx.fillText('N', bx, by - 32); ctx.fillText('E', bx - 34, by + 3);
+            const bar = 60 / scale;
+            ctx.beginPath(); ctx.moveTo(bx - bar, by + 26); ctx.lineTo(bx, by + 26);
+            ctx.moveTo(bx - bar, by + 22); ctx.lineTo(bx - bar, by + 30); ctx.moveTo(bx, by + 22); ctx.lineTo(bx, by + 30); ctx.stroke();
+            ctx.fillText('1′', bx - bar / 2, by + 44);
+        }
+
+        let t = null;
+        const redraw = () => { clearTimeout(t); t = setTimeout(draw, 120); };
+        new ResizeObserver(redraw).observe(hero);
+        if (document.fonts) document.fonts.ready.then(draw); else draw();
+
+        return { toSky, fmtRA, fmtDec, center: () => [cx, cy, R] };
+    })();
+
+    /* ============================================================
+       HERO LENS — follows the cursor and shows the other sky.
+       Click inside it and it opens until the other sky is all there
+       is, and the whole site follows.
+       ============================================================ */
+    (function initLens() {
+        const hero = document.getElementById('hero');
+        const coords = document.getElementById('lens-coords');
+        const hint = document.getElementById('lens-hint');
+        if (!hero || !chart) return;
+
+        const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const st = { x: 0, y: 0, r: 0, tx: 0, ty: 0, tr: 0, raf: 0, opening: false };
+        const baseR = () => Math.max(96, Math.min(170, hero.clientWidth * 0.1));
+
+        function paint() {
+            hero.style.setProperty('--lx', `${st.x}px`);
+            hero.style.setProperty('--ly', `${st.y}px`);
+            hero.style.setProperty('--lens', `${st.r}px`);
+            const sky = chart.toSky(st.x, st.y);
+            coords.textContent = `α ${chart.fmtRA(sky.ra)}   δ ${chart.fmtDec(sky.dec)}`;
+            hint.textContent = theme.current() === 'light'
+                ? (canHover ? 'click to stay in the night' : 'tap to stay in the night')
+                : (canHover ? 'click for daylight' : 'tap for daylight');
+        }
+
+        function loop() {
+            const k = REDUCED_MOTION ? 1 : 0.2;
+            st.x += (st.tx - st.x) * k;
+            st.y += (st.ty - st.y) * k;
+            if (!st.opening) st.r += (st.tr - st.r) * (REDUCED_MOTION ? 1 : 0.14);
+            paint();
+            const still = Math.abs(st.tx - st.x) < 0.3 && Math.abs(st.ty - st.y) < 0.3 && Math.abs(st.tr - st.r) < 0.3;
+            st.raf = still && !st.opening ? 0 : requestAnimationFrame(loop);
+        }
+        const kick = () => { if (!st.raf) st.raf = requestAnimationFrame(loop); };
+
+        // the opening peek: the lens settles over the galaxy (by day only;
+        // at night the galaxy is already out)
+        function peek() {
+            const [gx, gy, R] = chart.center();
+            st.x = st.tx = gx; st.y = st.ty = gy;
+            st.tr = theme.current() === 'light' ? Math.min(R * 1.25, baseR() * 1.4) : 0;
+            hero.classList.toggle('is-peeking', st.tr > 0);
+            kick();
+        }
+        setTimeout(peek, REDUCED_MOTION ? 0 : 900);
+
+        if (canHover) {
+            hero.addEventListener('pointermove', e => {
+                const r = hero.getBoundingClientRect();
+                st.tx = e.clientX - r.left; st.ty = e.clientY - r.top; st.tr = baseR();
+                hero.classList.add('is-lensing'); hero.classList.remove('is-peeking');
+                kick();
             });
-
-            updateLinks();
-            renderer.render(scene, camera);
-        };
-
-        animate();
-    }
-
-    initThreeJS();
-
-
-    // --- Hero Typewriter Effect ---
-    function typewriter() {
-        const element = document.getElementById('typewriter');
-        if (!element) return;
-
-        const roles = [
-            "C++ Developer",
-            "Software Engineer",
-            "Systems Engineer",
-            "AI and Data Researcher",
-            "Full-Stack Dev"
-        ];
-
-        if (REDUCED_MOTION) {
-            element.textContent = roles[1];
-            return;
+            hero.addEventListener('pointerleave', () => {
+                hero.classList.remove('is-lensing');
+                st.tr = 0; kick();
+            });
         }
 
-        let roleIndex = 0;
-        let charIndex = 0;
-        let isDeleting = false;
-        const typingSpeed = 120;
-        const deletingSpeed = 60;
-        const delayBetweenRoles = 1500;
-
-        function type() {
-            const currentRole = roles[roleIndex];
-            let currentText = '';
-
-            if (isDeleting) {
-                currentText = currentRole.substring(0, charIndex - 1);
-                charIndex--;
-            } else {
-                currentText = currentRole.substring(0, charIndex + 1);
-                charIndex++;
+        // open the lens all the way, then let the site follow
+        hero.addEventListener('click', e => {
+            if (e.target.closest('a, button') || st.r < 20) return;
+            const r = hero.getBoundingClientRect();
+            const px = e.clientX - r.left, py = e.clientY - r.top;
+            if (Math.hypot(px - st.x, py - st.y) > st.r) return;
+            const next = theme.current() === 'light' ? 'dark' : 'light';
+            const full = Math.hypot(Math.max(st.x, r.width - st.x), Math.max(st.y, r.height - st.y));
+            if (REDUCED_MOTION) { swap(); return; }
+            st.opening = true; kick();
+            const from = st.r, t0 = performance.now();
+            (function grow(now) {
+                const k = Math.min((now - t0) / 750, 1);
+                const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+                st.r = from + (full - from) * ease;
+                if (k < 1) requestAnimationFrame(grow); else swap();
+            })(t0);
+            function swap() {
+                st.opening = false;
+                st.r = 0;
+                st.tr = canHover && hero.matches(':hover') ? baseR() : 0;
+                paint();                          // collapse the lens in the same frame as the theme flips
+                theme.apply(next);
+                hero.classList.remove('is-peeking');
+                kick();
             }
+        });
 
-            element.textContent = currentText;
-
-            let typeSpeed = isDeleting ? deletingSpeed : typingSpeed;
-
-            if (!isDeleting && charIndex === currentRole.length) {
-                typeSpeed = delayBetweenRoles;
-                isDeleting = true;
-            } else if (isDeleting && charIndex === 0) {
-                isDeleting = false;
-                roleIndex = (roleIndex + 1) % roles.length;
-                typeSpeed = typingSpeed;
-            }
-
-            setTimeout(type, typeSpeed);
-        }
-
-        setTimeout(type, typingSpeed);
-    }
-
-    typewriter();
-
+        theme.onChange(() => { if (!hero.classList.contains('is-lensing')) { st.tr = 0; hero.classList.remove('is-peeking'); kick(); } });
+    })();
 
     // --- Header Scroll Effect ---
     if (header) {
@@ -275,7 +443,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const navList = document.querySelector('.nav ul');
     if (menuToggle && navList) {
         menuToggle.addEventListener('click', () => {
-            navList.classList.toggle('active');
+            const open = navList.classList.toggle('active');
+            menuToggle.setAttribute('aria-expanded', String(open));
         });
     }
 
@@ -291,7 +460,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     navList.classList.remove('active');
                 }
                 window.scrollTo({
-                    top: targetSection.offsetTop - 70,
+                    top: targetSection.offsetTop,
                     behavior: REDUCED_MOTION ? 'auto' : 'smooth'
                 });
             }
@@ -310,7 +479,7 @@ document.addEventListener('DOMContentLoaded', function() {
             stats: [['7+', 'GITHUB APIS'], ['KAFKA', 'JOB QUEUE'], ['GCP', 'CLOUD RUN']],
             tagline: 'Repos in. Resume bullets out.',
             images: ['gtp1.png','gtp2.png','gtp3.png','gtp4.png','gtp5.png','gtp6.png'],
-            desc: 'Analyzes GitHub repos and generates recruiter-ready resume bullets by extracting structured evidence from 7+ API endpoints concurrently — pom.xml, commit history, language bytes — before calling GPT-4o-mini. Deployed on GCP Cloud Run with Kafka, Redis/Postgres dual-write job state, and Spring OAuth2 session management.',
+            desc: 'Analyzes GitHub repos and generates recruiter-ready resume bullets by extracting structured evidence from 7+ API endpoints concurrently (pom.xml, commit history, language bytes) before calling GPT-4o-mini. Deployed on GCP Cloud Run with Kafka, Redis/Postgres dual-write job state, and Spring OAuth2 session management.',
             tech: ['Java 21','Spring Boot','React 19','TypeScript','PostgreSQL','Redis','Kafka','Docker','GCP','Terraform','OpenAI'],
             links: [
                 { label: 'Launch_App', url: 'https://github-to-portfolio-neon.vercel.app', primary: true },
@@ -322,7 +491,7 @@ document.addEventListener('DOMContentLoaded', function() {
             stats: [['~40×', 'VS RECOMPUTE'], ['1M', 'ROWS'], ['70', 'GOOGLE TESTS']],
             tagline: '40x faster than recompute.',
             images: ['df_wiki.gif','df_vwap.gif'],
-            desc: 'Incremental query engine that propagates delta updates through a typed C++ operator DAG — ~40× faster than batch recompute at 0.1% change rates on 1M rows. C++ core with retraction semantics and zero-alloc hot paths; exposed via Python DSL (pybind11) and Spring Boot REST/SSE; 70 Google Tests + full benchmark suite.',
+            desc: 'Incremental query engine that propagates delta updates through a typed C++ operator DAG, ~40× faster than batch recompute at 0.1% change rates on 1M rows. C++ core with retraction semantics and zero-alloc hot paths; exposed via Python DSL (pybind11) and Spring Boot REST/SSE; 70 Google Tests + full benchmark suite.',
             tech: ['C++17','CMake','Abseil','Python','pybind11','Spring Boot','GTest','Google Benchmark'],
             links: [
                 { label: 'View_Source', url: 'https://github.com/kusum-bhattarai/dataflow-engine', primary: true }
@@ -377,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: 'lit', title: 'Lit.jar', mono: 'LIT', color: '#7a5a3a',
             tagline: 'Git, rebuilt from scratch.',
             images: ['lit1.png','lit2.png','lit3.png'],
-            desc: 'Distributed VCS in Java implementing Git core — SHA-1 content hashing, three-way merge, branch switching, conflict resolution, 9+ CLI commands.',
+            desc: 'Distributed VCS in Java implementing Git core: SHA-1 content hashing, three-way merge, branch switching, conflict resolution, 9+ CLI commands.',
             tech: ['Java','Gradle','JUnit','File I/O'],
             links: [
                 { label: 'View_Source', url: 'https://github.com/imraghavojha/lit', primary: true }
@@ -409,7 +578,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: 'maze', title: 'MazeCrawler.ts', mono: 'MZ', color: '#6a3fb0',
             tagline: 'DFS vs BFS, playable.',
             images: ['maze2.png','maze1.png','maze3.png'],
-            desc: 'Pixel art maze solver/game — DFS and BFS navigate a procedurally generated maze step-by-step, with a playable character. Zero dependencies.',
+            desc: 'Pixel art maze solver and game. DFS and BFS navigate a procedurally generated maze step-by-step, with a playable character. Zero dependencies.',
             tech: ['TypeScript','Canvas API','Vite'],
             links: [
                 { label: 'Launch_App', url: 'https://maze-ashy.vercel.app', primary: true },
@@ -420,7 +589,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: 'watched', title: 'Watched.app', mono: 'WA', color: '#b8325e',
             tagline: 'Your media, your library.',
             images: ['Watched1.png','Watched2.png'],
-            desc: 'Personal media library — track watched movies and series with TMDB posters and ratings, plus custom reviews and categories.',
+            desc: 'Personal media library. Track watched movies and series with TMDB posters and ratings, plus custom reviews and categories.',
             tech: ['React','JavaScript','TMDB API','CSS3'],
             links: [
                 { label: 'Launch_App', url: 'https://watched-theta.vercel.app/', primary: true },
@@ -440,18 +609,19 @@ document.addEventListener('DOMContentLoaded', function() {
     ];
 
     /* ============================================================
-       DATA — the keyboard under the monitor (tech stack)
-       [label, width in key units, extra names to match in PROJECTS.tech]
-       Row colors follow the category: light = languages,
-       mid = frameworks, dark = data/infra/tools.
+       DATA — the index at the back of the projects chapter
+       Terms come from PROJECTS[].tech automatically. These add the
+       skills that live elsewhere on the page, as "see" references.
        ============================================================ */
-    const KEYBOARD = [
-        { cat: 'LANGUAGE', cls: 'cat-lang', keys: [['ESC', 1], ['C++'], ['C'], ['Java'], ['Python', 1.25, ['pybind11']], ['JavaScript', 1.5], ['TypeScript', 1.5], ['SQL', 1, ['postgresql']], ['Bash']] },
-        { cat: 'FRAMEWORK', cls: 'cat-fw', keys: [['React'], ['Node.js'], ['Express'], ['FastAPI'], ['Spring Boot', 1.5], ['LangChain', 1.5], ['NumPy'], ['Vite']] },
-        { cat: 'DATA / TESTING', cls: 'cat-data', keys: [['Kafka'], ['Redis'], ['Elasticsearch', 1.75], ['Jest'], ['Cypress'], ['JUnit'], ['GTest', 1, ['google benchmark']]] },
-        { cat: 'INFRA', cls: 'cat-infra', keys: [['Docker'], ['Kubernetes', 1.5], ['AWS'], ['GCP'], ['Terraform', 1.25], ['Nginx'], ['Jenkins'], ['GH Actions', 1.5, ['ci/cd']]] },
-        { cat: 'TOOLING', cls: 'cat-tool', keys: [['Git'], ['Linux'], ['Postman'], ['SPACE', 3.5], ['Jira'], ['Bitbucket', 1.25], ['IntelliJ'], ['VS Code', 1.25], ['Neovim']] }
+    const SKILLS = [
+        ['Languages', ['C++', 'C', 'Python', 'Java', 'TypeScript', 'SQL', 'Bash']],
+        ['Parallel and systems', ['CUDA', 'MPI', 'OpenMP', 'MLX', 'Linux', 'Multithreading', 'Virtual memory', 'Custom allocators']],
+        ['Performance and correctness', ['Google Benchmark', 'Profiling', 'Sanitizers', 'GoogleTest', 'CMake', 'Git', 'GitHub Actions']],
+        ['Data and software', ['NumPy', 'pandas', 'PySAL', 'PostgreSQL', 'Redis', 'pybind11', 'FastAPI', 'Docker', 'AWS', 'GCP']],
+        ['Web and ML', ['React', 'Node.js', 'Spring Boot', 'Kafka', 'Socket.IO', 'LangChain', 'FAISS', 'OpenAI']]
     ];
+    // how a skill is spelled in the project data, when it differs
+    const SKILL_ALIAS = { 'googletest': ['gtest', 'google tests'], 'sql': ['postgresql', 'sqlite'], 'multithreading': ['threads', 'concurrency'], 'virtual memory': ['tlb', 'cow'], 'github actions': ['ci/cd'] };
 
     /* ============================================================
        DATA — trophy_case.exe
@@ -460,24 +630,24 @@ document.addEventListener('DOMContentLoaded', function() {
        ============================================================ */
     const AWARDS = [
         { id: 'webai', kind: 'gold', shelf: 0, plate: 'WEBAI',
-          when: '2026 · HACKATHON', event: 'WebAI YOLO26 MLX Build Challenge', place: 'WINNER', prize: '$1,000',
+          when: 'Hackathon, 2026', event: 'WebAI YOLO26 MLX Build Challenge', place: 'Winner', prize: '$1,000',
           note: 'Built on YOLO26 with Apple MLX.', host: 'Hosted by WebAI',
           photo: 'webai-winners.jpg', caption: 'winners + founders meetup', alt: 'WebAI build challenge winners and founders at the meetup' },
         { id: 'data-portability', kind: 'gold', shelf: 0, plate: 'DATA PORT.',
-          when: '2026 · HACKATHON', event: 'Data Portability Hackathon', place: 'WINNER · AGENTIC COMPANION TRACK', prize: '$1,000',
+          when: 'Hackathon, 2026', event: 'Data Portability Hackathon', place: 'Winner, Agentic Companion track', prize: '$1,000',
           host: 'Hosted by AI Collective' },
         { id: 'h0', kind: 'bronze', shelf: 0, plate: 'H0 · 3RD',
-          when: '2026 · HACKATHON', event: 'AWS/v0 H0 Hackathon', place: '3RD PLACE · B2C TRACK', prize: '$6K in prizes',
+          when: 'Hackathon, 2026', event: 'AWS/v0 H0 Hackathon', place: '3rd place, B2C track', prize: '$6K in prizes',
           note: 'Giftmaxxing: Tinder for gift taste. Swipe to teach it yours, share a link to learn anyone’s. Out of 9,700 participants.',
           photo: 'giftmaxxing.jpg', caption: 'giftmaxxing on devpost', alt: 'Giftmaxxing project card on Devpost with a winner ribbon' },
         { id: 'datathon', kind: 'gold', shelf: 1, plate: 'DATATHON',
-          when: '2025 · COMPETITION', event: 'TXST Datathon 2025', place: '1ST PLACE',
+          when: 'Competition, 2025', event: 'TXST Datathon 2025', place: '1st place',
           note: 'Texas State University’s annual data science competition.' },
         { id: 'achievement', kind: 'certificate', shelf: 1, plate: '$32K',
-          when: '2023 · SCHOLARSHIP', event: 'Achievement Scholarship', place: 'MERIT SCHOLARSHIP', prize: '$32,000',
+          when: 'Scholarship, 2023', event: 'Achievement Scholarship', place: 'Merit scholarship', prize: '$32,000',
           note: 'Merit-based scholarship awarded for academic excellence. GPA 3.88 / 4.0.', host: 'Texas State University' },
         { id: 'henry', kind: 'certificate', shelf: 1, plate: 'R. HENRY',
-          when: 'TXST · SCHOLARSHIP', event: 'Robert Henry Family Scholarship', place: 'SCHOLARSHIP',
+          when: 'Scholarship, Texas State', event: 'Robert Henry Family Scholarship', place: 'Scholarship',
           note: 'Awarded for excellent academic achievement.', host: 'Texas State University' }
     ];
 
@@ -722,201 +892,214 @@ document.addEventListener('DOMContentLoaded', function() {
     BOOKS.sort((a, b) => shelfRank(a) - shelfRank(b));
 
     /* ============================================================
-       PROGRAM: workstation.exe
-       Projects are apps on a KusumOS desktop inside a CRT monitor;
-       the tech stack is the keyboard in front of it. Pressing a key
-       lights up every app built with that tech.
+       PROJECTS — a numbered catalogue of works and, at the back, an
+       index of every technology with the works it appears in.
+       Hovering a work floats its first screenshot beside the list.
        ============================================================ */
-    (function initWorkstation() {
-        const screen = document.getElementById('desk-screen');
-        const keysEl = document.getElementById('kb-keys');
-        if (!screen || !keysEl) return;
+    (function initProjects() {
+        const list = document.getElementById('catalogue');
+        const indexEl = document.getElementById('skill-index');
+        if (!list || !indexEl) return;
 
-        const iconsEl = document.getElementById('desk-icons');
-        const winLayer = document.getElementById('desk-windows');
-        const tasks = document.getElementById('desk-tasks');
-        const clock = document.getElementById('desk-clock');
-        const oled = document.getElementById('kb-oled');
-        const statusline = document.getElementById('desk-statusline');
         const PDIR = 'PicsPortfolio/projects/';
-        const IDLE_STATUS = `> ${PROJECTS.length} APPS INSTALLED — CLICK ONE TO OPEN, OR PRESS A KEY TO SEE WHERE IT'S USED`;
+        const plate = document.getElementById('plate');
+        const plateImg = document.getElementById('plate-img');
+        const plateCap = document.getElementById('plate-cap');
+        const note = document.getElementById('index-note');
+        const NOTE_IDLE = note.textContent;
         const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        const norm = t => t.toLowerCase().replace(/\s*\d+$/, '').trim();   // "React 19" → "react", "C++17" → "c++"
-        const byId = id => PROJECTS.find(p => p.id === id);
+        const clean = t => t.replace(/(\s+|(?<=\+\+))\d+$/, '').trim();   // "React 19" → "React", "C++17" → "C++", "pybind11" stays
+        const label = l => l.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+        const num = i => String(i + 1).padStart(2, '0');
 
-        const iconHTML = p => `<span class="app-icon" style="--app:${p.color}"><span class="app-mono">${p.mono}</span><span class="app-ext">.${p.title.split('.').pop()}</span></span>`;
-        // <wbr> lets long names break before the extension, not mid-word
-        const appButton = p => `<button type="button" class="desk-icon" data-id="${p.id}">${iconHTML(p)}<span class="desk-label">${p.title.replace('.', '<wbr>.')}</span></button>`;
+        list.innerHTML = PROJECTS.map((p, i) => {
+            const [name, ext] = [p.title.slice(0, p.title.lastIndexOf('.')), p.title.slice(p.title.lastIndexOf('.'))];
+            const video = p.links.find(l => l.video);
+            const links = p.links.filter(l => l.url).map(l => `<a class="cat-link" href="${l.url}" target="_blank" rel="noopener">${label(l.label)}</a>`).join('');
+            return `
+            <li data-id="${p.id}" id="work-${p.id}">
+                <button type="button" class="cat-row" aria-expanded="false" aria-controls="work-detail-${p.id}">
+                    <span class="cat-n">${num(i)}</span>
+                    <span class="cat-title">${esc(name)}<small>${esc(ext)}</small></span>
+                    <span class="cat-toggle" aria-hidden="true"></span>
+                    <span class="cat-line">${esc(p.tagline)}</span>
+                </button>
+                <div class="cat-detail" id="work-detail-${p.id}"><div><div class="cat-inner">
+                    <p class="cat-desc">${esc(p.desc)}</p>
+                    ${p.stats ? `<div class="cat-stats">${p.stats.map(([v, l]) => `<span class="cat-stat"><b>${esc(v)}</b><span>${esc(l.toLowerCase())}</span></span>`).join('')}</div>` : ''}
+                    <div class="cat-shots">${p.images.map((src, j) => `<img loading="lazy" src="${PDIR}${src}" alt="${esc(name)} screenshot ${j + 1}">`).join('')}</div>
+                    <div class="cat-meta">
+                        ${links}
+                        ${video ? `<button type="button" class="cat-link cat-demo" data-video="${video.video}">Play demo</button>` : ''}
+                    </div>
+                    <p class="cat-tech">${p.tech.map(esc).join(', ')}</p>
+                </div></div></div>
+            </li>`;
+        }).join('');
 
-        // featured first, then the rest — every app sits on the desktop
-        iconsEl.innerHTML = [...PROJECTS].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0)).map(appButton).join('');
-
-        // Texas time on the taskbar clock
-        const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
-        const tick = () => { clock.textContent = `${timeFmt.format(new Date())} CT`; };
-        tick();
-        setInterval(tick, 30000);
-
-        // --- keyboard ---
-        const keyInfo = new Map();   // label → { cat, apps: [ids] }
-        const keyForTech = new Map();   // normalized tech name → key label
-        keysEl.innerHTML = KEYBOARD.map(row => `
-            <div class="kb-row">
-                ${row.keys.map(([label, units = 1, extra = []]) => {
-                    const names = [label.toLowerCase(), ...extra];
-                    const apps = PROJECTS.filter(p => p.tech.some(t => names.includes(norm(t)))).map(p => p.id);
-                    const clear = label === 'ESC' || label === 'SPACE';
-                    if (!clear) {
-                        keyInfo.set(label, { cat: row.cat, apps });
-                        names.forEach(n => keyForTech.set(n, label));
-                    }
-                    return `<button type="button" class="kb-key ${clear ? 'is-clear' : row.cls}${label === 'SPACE' ? ' is-space' : ''}" style="--u:${units}" data-key="${esc(label)}"${clear ? ' aria-label="Clear selection"' : ''}><span class="kb-cap">${label === 'SPACE' ? '' : esc(label)}</span></button>`;
-                }).join('')}
-            </div>`).join('');
-
-        let activeKey = null;
-        const OLED_IDLE = '<span class="oled-key">PRESS A KEY</span><span class="oled-apps">see which apps use it</span>';
-        oled.innerHTML = OLED_IDLE;
-
-        // pressing the active key again (or ESC / space) clears it
-        function pressKey(label) {
-            activeKey = label && label !== activeKey ? label : null;
-            applyKey();
+        function toggle(li, open) {
+            const on = open ?? !li.classList.contains('is-open');
+            li.classList.toggle('is-open', on);
+            li.querySelector('.cat-row').setAttribute('aria-expanded', String(on));
         }
 
-        function applyKey() {
-            const info = activeKey && keyInfo.get(activeKey);
-            const lit = new Set(info ? info.apps : []);
-            keysEl.querySelectorAll('.kb-key').forEach(k => k.classList.toggle('is-on', k.dataset.key === activeKey));
-            screen.querySelectorAll('.desk-icon[data-id]').forEach(el => {
-                el.classList.toggle('is-lit', lit.has(el.dataset.id));
-                el.classList.toggle('is-dim', !!info && !lit.has(el.dataset.id));
-            });
-            screen.querySelectorAll('.dw-cap').forEach(c => c.classList.toggle('is-lit', !!activeKey && c.dataset.key === activeKey));
-            if (!info) {
-                oled.innerHTML = OLED_IDLE;
-                statusline.textContent = win ? statusline.textContent : IDLE_STATUS;
+        list.addEventListener('click', e => {
+            const row = e.target.closest('.cat-row');
+            if (row) { toggle(row.parentElement); return; }
+            const demo = e.target.closest('.cat-demo');
+            if (demo) {
+                const shots = demo.closest('.cat-inner').querySelector('.cat-shots');
+                shots.insertAdjacentHTML('afterbegin', `<video controls autoplay playsinline src="${PDIR}${demo.dataset.video}"></video>`);
+                shots.scrollLeft = 0;
+                demo.remove();
                 return;
             }
-            const names = info.apps.map(id => byId(id).title.split('.')[0]);
-            oled.innerHTML = `<span class="oled-key">${esc(activeKey.toUpperCase())}</span><span class="oled-apps">${names.length ? `${names.length} APP${names.length > 1 ? 'S' : ''} · ${esc(names.join(' · '))}` : `${info.cat.toLowerCase()} · not on this desktop yet`}</span>`;
-            statusline.textContent = `> ${esc(activeKey.toUpperCase())}: ${names.length} APP${names.length === 1 ? '' : 'S'} LIT`;
-        }
-
-        keysEl.addEventListener('click', e => {
-            const key = e.target.closest('.kb-key');
-            if (!key) return;
-            if (!REDUCED_MOTION) {
-                key.classList.add('is-down');
-                setTimeout(() => key.classList.remove('is-down'), 120);
-            }
-            pressKey(key.classList.contains('is-clear') ? null : key.dataset.key);
+            const img = e.target.closest('.cat-shots img');
+            if (img) img.classList.toggle('is-zoomed');
         });
 
-        // --- windows ---
-        let win = null;
-        let winAnchor = null;   // the desktop icon the window zooms out of / back into
+        // the floating plate
+        function showPlate(li) {
+            const p = PROJECTS.find(x => x.id === li.dataset.id);
+            if (!p || !p.images.length) return;
+            const src = PDIR + p.images[0];
+            if (!plateImg.src.endsWith(src)) plateImg.src = src;
+            plateCap.textContent = `No. ${num(PROJECTS.indexOf(p))}, ${p.title.split('.')[0]}`;
+            plate.classList.add('is-on');
+        }
+        list.addEventListener('pointerover', e => { const li = e.target.closest('li[data-id]'); if (li) showPlate(li); });
+        list.addEventListener('focusin', e => { const li = e.target.closest('li[data-id]'); if (li) showPlate(li); });
+        // the first work is on the plate until another is pointed at
+        showPlate(list.querySelector('li[data-id]'));
 
-        function zoom(el, fromRect, reverse) {
-            if (REDUCED_MOTION || !fromRect) return Promise.resolve();
-            const to = el.getBoundingClientRect();
-            const frames = [
-                { transform: `translate(${fromRect.left - to.left}px, ${fromRect.top - to.top}px) scale(${fromRect.width / to.width}, ${fromRect.height / to.height})`, opacity: 0.2 },
-                { transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1 }
-            ];
-            if (reverse) frames.reverse();
-            return el.animate(frames, { duration: reverse ? 200 : 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: reverse ? 'forwards' : 'none' }).finished.catch(() => {});
+        // --- skills, grouped as on the CV; a skill used in projects can filter the list ---
+        const techOf = PROJECTS.map(p => p.tech.map(t => clean(t).toLowerCase()));
+        const terms = new Map();
+        SKILLS.forEach(([, items]) => items.forEach(name => {
+            const keys = [name.toLowerCase(), ...(SKILL_ALIAS[name.toLowerCase()] || [])];
+            const works = new Set();
+            techOf.forEach((tech, i) => { if (tech.some(t => keys.includes(t))) works.add(i); });
+            terms.set(name.toLowerCase(), { name, works });
+        }));
+        indexEl.innerHTML = SKILLS.map(([group, items]) => `
+            <div class="skill-row"><p class="skill-group">${group}</p><p class="skill-list">${items.map(name => {
+                const t = terms.get(name.toLowerCase());
+                return t.works.size
+                    ? `<button type="button" class="index-term" data-term="${esc(name)}">${esc(name)}</button>`
+                    : `<span class="skill-plain">${esc(name)}</span>`;
+            }).join('<span class="skill-sep">, </span>')}</p></div>`).join('');
+
+        let activeTerm = null;
+        function filter(name) {
+            activeTerm = name && name !== activeTerm ? name : null;
+            const t = activeTerm && terms.get(activeTerm.toLowerCase());
+            const hits = new Set(t ? [...t.works].map(i => PROJECTS[i].id) : []);
+            list.classList.toggle('is-filtered', !!t);
+            list.querySelectorAll('li[data-id]').forEach(li => li.classList.toggle('is-match', hits.has(li.dataset.id)));
+            indexEl.querySelectorAll('.index-term').forEach(b => b.classList.toggle('is-on', b.dataset.term === activeTerm));
+            note.textContent = t
+                ? `${t.name} appears in ${hits.size} ${hits.size === 1 ? 'project' : 'projects'}. Select it again to clear.`
+                : NOTE_IDLE;
         }
 
-        function openWindow(title, body, fromRect, anchor, viaKeyboard) {
-            if (win) win.remove();
-            win = document.createElement('div');
-            win.className = 'desk-window';
-            win.setAttribute('role', 'dialog');
-            win.setAttribute('aria-label', title);
-            win.innerHTML = `
-                <div class="dw-titlebar"><span class="dw-title">${esc(title)}</span><button type="button" class="dw-close" aria-label="Close ${esc(title)}">[x]</button></div>
-                <div class="dw-body">${body}</div>`;
-            winLayer.appendChild(win);
-            winAnchor = anchor;
-            tasks.innerHTML = `<span class="desk-task">${esc(title)}</span>`;
-            zoom(win, fromRect, false);
-            if (viaKeyboard) win.querySelector('.dw-close').focus({ preventScroll: true });
-            return win;
-        }
+        indexEl.addEventListener('click', e => {
+            const term = e.target.closest('button.index-term');
+            if (term) filter(term.dataset.term);
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && activeTerm) filter(null); });
+    })();
 
-        async function closeWindow() {
-            if (!win) return;
-            const el = win;
-            win = null;
-            await zoom(el, winAnchor && winAnchor.getBoundingClientRect(), true);
-            el.remove();
-            tasks.innerHTML = '';
-            statusline.textContent = IDLE_STATUS;
-            if (winAnchor) winAnchor.focus({ preventScroll: true });
-        }
+    /* ============================================================
+       PROJECTS SHOWCASE — the featured works, pinned while you scroll.
+       Each screen arrives tilted and far away, settles flat, and
+       then the camera pushes through it into the next one.
+       ============================================================ */
+    (function initShowcase() {
+        const root = document.getElementById('showcase');
+        if (!root) return;
+        const picks = PROJECTS.filter(p => p.featured);
+        if (REDUCED_MOTION || !picks.length) { root.remove(); return; }
 
-        function openApp(p, fromRect, viaKeyboard) {
-            const video = p.links.find(l => l.video);
-            const links = p.links.filter(l => l.url).map(l => `<a class="dw-link${l.primary ? ' is-primary' : ''}" href="${l.url}" target="_blank" rel="noopener">${l.label}</a>`).join('');
-            const el = openWindow(p.title, `
-                <div class="dw-app">
-                    <div class="dw-media">
-                        <div class="dw-shots">${p.images.map((src, i) => `<img src="${PDIR}${src}" alt="${esc(p.title)} screenshot ${i + 1}"${i ? ' hidden' : ''}>`).join('')}</div>
-                        <div class="dw-media-bar">
-                            ${p.images.length > 1 ? `<button type="button" class="dw-nav" data-step="-1" aria-label="Previous screenshot">&lt;</button><span class="dw-count">1/${p.images.length}</span><button type="button" class="dw-nav" data-step="1" aria-label="Next screenshot">&gt;</button>` : ''}
-                            ${video ? `<button type="button" class="dw-demo" data-video="${video.video}">PLAY DEMO</button>` : ''}
-                        </div>
-                    </div>
-                    <div class="dw-info">
-                        <p class="dw-tagline">${esc(p.tagline)}</p>
-                        ${p.stats ? `<div class="dw-stats">${p.stats.map(([v, l]) => `<span class="dw-stat"><b>${v}</b>${l}</span>`).join('')}</div>` : ''}
-                        <div class="dw-links">${links}</div>
-                        <p class="dw-desc">${esc(p.desc)}</p>
-                        <div class="dw-tech">${p.tech.map(t => {
-                            const key = keyForTech.get(norm(t));
-                            return key ? `<button type="button" class="dw-cap" data-key="${esc(key)}">${esc(t)}</button>` : `<span class="dw-cap">${esc(t)}</span>`;
-                        }).join('')}</div>
-                    </div>
-                </div>`, fromRect, iconsEl.querySelector(`[data-id="${p.id}"]`), viaKeyboard);
-            statusline.textContent = `> RUNNING: ${p.title.toUpperCase()}`;
-            applyKey();   // light the caps that match the active key
+        const PDIR = 'PicsPortfolio/projects/';
+        const n = picks.length;
+        const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const screensEl = document.getElementById('sc-screens');
+        const textsEl = document.getElementById('sc-texts');
+        const indexEl = document.getElementById('sc-index');
+        const bar = document.getElementById('sc-bar');
+        document.getElementById('sc-total').textContent = String(n).padStart(2, '0');
+        root.style.setProperty('--n', n);
 
-            const shots = [...el.querySelectorAll('.dw-shots img')];
-            let shot = 0;
-            el.addEventListener('click', e => {
-                const nav = e.target.closest('.dw-nav');
-                if (nav && shots.length) {
-                    shots[shot].hidden = true;
-                    shot = (shot + Number(nav.dataset.step) + shots.length) % shots.length;
-                    shots[shot].hidden = false;
-                    el.querySelector('.dw-count').textContent = `${shot + 1}/${shots.length}`;
-                }
-                const demo = e.target.closest('.dw-demo');
-                if (demo) {
-                    const src = PDIR + demo.dataset.video;
-                    el.querySelector('.dw-shots').innerHTML = `<video controls autoplay playsinline src="${src}"></video>`;
-                    el.querySelector('.dw-media-bar').remove();
-                }
-                const cap = e.target.closest('button.dw-cap');
-                if (cap) pressKey(cap.dataset.key);
-                if (e.target.closest('.dw-shots')) el.querySelector('.dw-app').classList.toggle('is-wide');
+        screensEl.innerHTML = picks.map((p, i) => `
+            <figure class="sc-screen">
+                <button type="button" class="sc-glass" data-open="${p.id}" aria-label="Read more about ${esc(p.title.split('.')[0])}">
+                    ${p.images.slice(0, 4).map((src, j) => `<img src="${PDIR}${src}" alt="" loading="${i ? 'lazy' : 'eager'}"${j ? '' : ' class="is-on"'}>`).join('')}
+                </button>
+            </figure>`).join('');
+        textsEl.innerHTML = picks.map((p, i) => `
+            <div class="sc-text">
+                <div>
+                    <span class="sc-n">No. ${String(PROJECTS.indexOf(p) + 1).padStart(2, '0')}</span>
+                    <h4 class="sc-title">${esc(p.title.split('.')[0])}</h4>
+                    <p class="sc-tag">${esc(p.tagline)}</p>
+                </div>
+                ${p.stats ? `<dl class="sc-stats">${p.stats.map(([v, l]) => `<div><dt>${esc(l.toLowerCase())}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+                <button type="button" class="cat-link" data-open="${p.id}">Read more</button>
+            </div>`).join('');
+
+        const screens = [...screensEl.children];
+        const texts = [...textsEl.children];
+        const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+        const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+        function frame() {
+            const r = root.getBoundingClientRect();
+            const run = root.offsetHeight - innerHeight;
+            const P = clamp(-r.top / run, 0, 1);
+            const U = P * n - 0.3;
+            screens.forEach((el, j) => {
+                const u = j === n - 1 ? Math.min(U - j, 0.7) : U - j;
+                const enter = smooth(-0.3, 0.15, u);
+                const exit = j === n - 1 ? 0 : smooth(0.7, 1, u);
+                const hold = smooth(0.15, 0.7, u);
+                const scale = 0.58 + 0.42 * enter + 0.03 * hold + 0.55 * exit;
+                const tilt = 26 * (1 - enter);
+                const lift = 14 * (1 - enter);
+                el.style.transform = `translateY(${lift}vh) rotateX(${tilt}deg) scale(${scale})`;
+                el.style.opacity = String(enter * (1 - exit));
+                el.style.filter = exit > 0 ? `blur(${(exit * 8).toFixed(1)}px)` : '';
+                el.style.visibility = enter * (1 - exit) < 0.01 ? 'hidden' : 'visible';
+                // flip through the screenshots while the screen is flat
+                const imgs = el.querySelectorAll('img');
+                const k = Math.min(Math.floor(clamp((u - 0.15) / 0.55, 0, 0.999) * imgs.length), imgs.length - 1);
+                imgs.forEach((im, i) => im.classList.toggle('is-on', i === k));
+
+                const te = texts[j];
+                const tIn = smooth(-0.05, 0.25, u), tOut = j === n - 1 ? 0 : smooth(0.62, 0.85, u);
+                te.style.opacity = String(tIn * (1 - tOut));
+                te.style.transform = `translateY(${(1 - tIn) * 18 - tOut * 12}px)`;
+                te.style.visibility = tIn * (1 - tOut) < 0.01 ? 'hidden' : 'visible';
             });
+            indexEl.textContent = String(clamp(Math.floor(U + 0.15), 0, n - 1) + 1).padStart(2, '0');
+            bar.style.transform = `scaleX(${P})`;
         }
 
-        screen.addEventListener('click', e => {
-            if (e.target.closest('.dw-close')) { closeWindow(); return; }
-            const icon = e.target.closest('.desk-icon');
-            if (!icon) return;
-            const rect = icon.querySelector('.app-icon').getBoundingClientRect();
-            openApp(byId(icon.dataset.id), rect, e.detail === 0 /* Enter/Space on a focused icon */);
-        });
+        let ticking = false, live = false;
+        const onScroll = () => { if (live && !ticking) { ticking = true; requestAnimationFrame(() => { frame(); ticking = false; }); } };
+        new IntersectionObserver(([e]) => { live = e.isIntersecting; if (live) frame(); }, { rootMargin: '100px 0px' }).observe(root);
+        addEventListener('scroll', onScroll, { passive: true });
+        addEventListener('resize', onScroll);
+        frame();
 
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && win) closeWindow();
+        // "Read more" opens the work in the catalogue below
+        root.addEventListener('click', e => {
+            const btn = e.target.closest('[data-open]');
+            if (!btn) return;
+            const li = document.getElementById(`work-${btn.dataset.open}`);
+            if (!li) return;
+            if (!li.classList.contains('is-open')) li.querySelector('.cat-row').click();
+            li.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
-
-        statusline.textContent = IDLE_STATUS;
     })();
 
     /* ============================================================
@@ -963,7 +1146,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 ${a.host ? `<span class="plaque-host">${a.host}</span>` : ''}
                 ${a.photo ? `<figure class="plaque-photo"><img src="PicsPortfolio/awards/${a.photo}" alt="${a.alt}" loading="lazy"><figcaption>${a.caption}</figcaption></figure>` : ''}`;
             if (spin && !REDUCED_MOTION) plaque.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
-            statusline.textContent = `> INSPECTING: ${a.event.toUpperCase()}`;
+            statusline.textContent = `On the plaque: ${a.event}`;
         }
 
         cabinet.addEventListener('click', e => {
@@ -971,7 +1154,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (award) show(award.dataset.id, true);
         });
         show(AWARDS[0].id, false);
-        statusline.textContent = `> ${AWARDS.length} AWARDS ON THE SHELVES — CLICK ONE TO INSPECT`;
+        statusline.textContent = `${AWARDS.length} awards on the shelves. Select one to read its plaque.`;
     })();
 
     /* ============================================================
@@ -991,7 +1174,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const ejectBtn = document.getElementById('console-eject');
         const statusline = document.getElementById('quest-statusline');
         const QDIR = 'PicsPortfolio/quests/';
-        const IDLE_STATUS = '> INSERT A CARTRIDGE';
+        const IDLE_STATUS = 'Insert a cartridge to play.';
         const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const fmt = n => n.toLocaleString('en-US');
         const wait = anim => anim.finished.catch(() => {});
@@ -1073,7 +1256,7 @@ document.addEventListener('DOMContentLoaded', function() {
             else if (q.match) renderBarca(q.match);
             else renderTitles(q.titles);
             if (!REDUCED_MOTION) program.animate(CRT_ON, { duration: 480, easing: 'ease-out' });
-            statusline.textContent = `> RUNNING: ${q.name.toUpperCase()}`;
+            statusline.textContent = `Now playing: ${q.name}`;
             busy = false;
         }
 
@@ -1360,7 +1543,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <span class="ss-role">${a.querySelector('.exp-title').textContent}</span>
                 <span class="ss-org">${a.querySelector('.exp-company').textContent}</span>
                 <span class="ss-date">${a.querySelector('.exp-date').textContent}</span>
-                <span class="ss-open">OPEN</span>
+                <span class="ss-open">Open</span>
             </button></li>`).join('');
 
         sheet.addEventListener('pointerover', e => {
@@ -1384,13 +1567,13 @@ document.addEventListener('DOMContentLoaded', function() {
             const a = articles[idx];
             showMove(idx);
             ed.file.textContent = `${slug(a.querySelector('.exp-title').textContent)}.log`;
-            ed.move.textContent = `${CHESS_MOVES[idx].san} — ${CHESS_MOVES[idx].note}`;
+            ed.move.textContent = `${CHESS_MOVES[idx].san}, ${CHESS_MOVES[idx].note}`;
             ed.role.textContent = a.querySelector('.exp-title').textContent;
             ed.org.textContent = a.querySelector('.exp-company').textContent;
             ed.date.textContent = a.querySelector('.exp-date').textContent;
             ed.bullets.replaceChildren(a.querySelector('.exp-body ul').cloneNode(true));
             dialog.showModal();
-            statusline.textContent = `> ${a.querySelector('.exp-title').textContent.toUpperCase()}`;
+            statusline.textContent = a.querySelector('.exp-title').textContent;
         }
 
         sheet.addEventListener('click', e => {
@@ -1506,7 +1689,7 @@ document.addEventListener('DOMContentLoaded', function() {
         bd.cover.addEventListener('error', hideBrokenCover, true);
 
         const current = BOOKS.find(b => b.status === 'reading');
-        const idleStatus = `> ${BOOKS.length} VOLUMES` + (current ? ` — NOW READING: ${current.title.toUpperCase()}` : '');
+        const idleStatus = `${BOOKS.length} volumes` + (current ? `, now reading ${current.title}` : '');
         statusline.textContent = idleStatus;
 
         // --- detail dialog ---
@@ -1652,8 +1835,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const q = search.value.trim();
             if (q.length < 2) { statusline.textContent = idleStatus; return; }
             const found = matchCount ? `${matchCount} MATCH${matchCount === 1 ? '' : 'ES'}` : 'NO MATCHES';
-            const loading = semState === 'loading' ? ` — LOADING SEMANTIC SEARCH ${modelPct}%` : '';
-            statusline.textContent = `> ${found}${loading}`;
+            const loading = semState === 'loading' ? `, loading semantic search ${modelPct}%` : '';
+            statusline.textContent = `${found}${loading}`;
         }
 
         function warmSemantic() {
@@ -1720,38 +1903,11 @@ document.addEventListener('DOMContentLoaded', function() {
     })();
 
     /* ============================================================
-       PROGRAM: profile.sys — the ID badge
+       ABOUT: live "reading / ladder" facts
        Flips for contact links, leans toward the cursor, and the
        "now" lines read live from the rest of the site.
        ============================================================ */
     (function initProfile() {
-        const badge = document.getElementById('badge');
-        if (!badge) return;
-
-        const front = badge.querySelector('.badge-front');
-        const backBtn = badge.querySelector('.badge-flip-back');
-        const flip = on => {
-            badge.classList.toggle('is-flipped', on);
-            front.tabIndex = on ? -1 : 0;
-            badge.querySelectorAll('.badge-back a, .badge-back button').forEach(el => { el.tabIndex = on ? 0 : -1; });
-            (on ? backBtn : front).focus({ preventScroll: true });
-        };
-        badge.querySelectorAll('.badge-back a, .badge-back button').forEach(el => { el.tabIndex = -1; });
-        front.addEventListener('click', () => flip(true));
-        backBtn.addEventListener('click', () => flip(false));
-
-        if (!REDUCED_MOTION && window.matchMedia('(hover: hover)').matches) {
-            badge.addEventListener('pointermove', e => {
-                const r = badge.getBoundingClientRect();
-                badge.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 18}deg`);
-                badge.style.setProperty('--rx', `${((e.clientY - r.top) / r.height - 0.5) * -12}deg`);
-            });
-            badge.addEventListener('pointerleave', () => {
-                badge.style.setProperty('--ry', '0deg');
-                badge.style.setProperty('--rx', '0deg');
-            });
-        }
-
         const facts = [];
         const book = BOOKS.find(b => b.status === 'reading');
         if (book) facts.push(['reading', book.title, 'books']);
@@ -1761,11 +1917,11 @@ document.addEventListener('DOMContentLoaded', function() {
         now.innerHTML = facts.map(([k, v, id]) => `<li><span>${k}</span><a href="#${id}">${v}</a></li>`).join('');
 
         // in-page links clear the fixed header, same as the nav
-        document.querySelectorAll('.profile-now a, .badge-to-contact').forEach(a => a.addEventListener('click', e => {
+        document.querySelectorAll('.profile-now a').forEach(a => a.addEventListener('click', e => {
             const target = document.getElementById(a.getAttribute('href').slice(1));
             if (!target) return;
             e.preventDefault();
-            window.scrollTo({ top: target.offsetTop - 70, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+            window.scrollTo({ top: target.offsetTop, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
         }));
     })();
 
@@ -1789,12 +1945,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         headers: { 'Accept': 'application/json' }
                     });
                     if (res.ok) {
-                        contactForm.innerHTML = '<p class="form-success">&gt; Message received. I\'ll get back to you soon.</p>';
+                        contactForm.innerHTML = '<p class="form-success">Message received. I\'ll get back to you soon.</p>';
                     } else {
                         btn.textContent = originalText;
                         btn.disabled = false;
                         const errMsg = contactForm.querySelector('.form-error') || Object.assign(document.createElement('p'), { className: 'form-error' });
-                        errMsg.textContent = '> Something went wrong — try emailing directly.';
+                        errMsg.textContent = 'That didn\'t send. Try again, or reach me on LinkedIn.';
                         contactForm.appendChild(errMsg);
                     }
                 } catch {
@@ -1815,9 +1971,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }, { threshold: 0.1 });
 
-    const elementsToAnimate = document.querySelectorAll('main .program-window');
-    elementsToAnimate.forEach(element => {
-        observer.observe(element);
+    document.querySelectorAll('main .chapter-body > :not([hidden])').forEach(el => {
+        el.classList.add('reveal');
+        observer.observe(el);
     });
 
     // --- Scroll Spy (highlight active nav link) ---
@@ -1834,7 +1990,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             }
         });
-    }, { threshold: 0.35, rootMargin: '-80px 0px -50% 0px' });
+    }, { threshold: 0, rootMargin: '-45% 0px -54% 0px' });   // whichever chapter crosses the middle of the screen
 
     allSections.forEach(s => spyObserver.observe(s));
 
@@ -1866,9 +2022,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (pos === SEQUENCE.length) {
                     pos = 0;
                     const on = document.body.classList.toggle('god-mode');
+                    meteorShower.storm(on);
                     toast(on
-                        ? 'GOD MODE ON — the keyboard just unlocked RGB.'
-                        : 'GOD MODE OFF — back to teal.');
+                        ? 'GOD MODE ON. Look up: the meteor shower is now a storm.'
+                        : 'GOD MODE OFF. Back to a quiet sky.');
                     console.log('%c> CHEAT ' + (on ? 'ACCEPTED' : 'REVOKED') + ': GOD MODE', 'color:#ffd166; font-family:monospace; font-weight:bold;');
                 }
             } else {
@@ -1880,7 +2037,7 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log(
         `%c
  +-------------------------------+
- |  KusumOS v4.0 // ARCADE       |
+ |  KusumOS v5                  |
  |  ALL SYSTEMS GO               |
  |                               |
  |  > psst: try the konami code  |
@@ -1888,6 +2045,6 @@ document.addEventListener('DOMContentLoaded', function() {
  |     right left right B A)     |
  +-------------------------------+
 `,
-        'color: #00ffc3; font-weight: bold; font-family: monospace;'
+        'color: #6fd8c1; font-weight: bold; font-family: monospace;'
     );
 });

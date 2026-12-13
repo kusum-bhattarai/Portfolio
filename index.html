@@ -3,145 +3,167 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuamOS // Portfolio</title>
+    <title>Kusum Bhattarai Sharma</title>
+    <meta name="description" content="Kusum Bhattarai Sharma, computer science undergraduate at Texas State University working on high-performance computing, parallel programming and scientific data compression.">
+    <meta name="theme-color" content="#e8ece9">
+    <script>
+        // light is the default; a saved choice wins. Runs before paint so there's no flash.
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem('theme'); } catch (e) {}
+            document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+        })();
+    </script>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Source+Code+Pro:wght@400;700&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=Press+Start+2P&display=swap" rel="stylesheet">
 </head>
 <body>
-    <!-- CRT scanline overlay -->
-    <div id="scanlines"></div>
-    <!-- Ambient cursor glow -->
-    <div id="cursor-glow"></div>
-    <!-- Grain / noise texture overlay -->
+    <!-- film grain -->
     <div id="grain"></div>
-    <!-- Canvas for Three.js background -->
-    <canvas id="bg-canvas"></canvas>
 
     <header>
         <div class="container">
-            <nav class="nav">
+            <a class="brand" href="#hero">Kusum Bhattarai Sharma</a>
+            <nav class="nav" aria-label="Sections">
                 <ul>
                     <li><a href="#about">About</a></li>
+                    <li><a href="#research">Research</a></li>
                     <li><a href="#experience">Experience</a></li>
                     <li><a href="#projects">Projects</a></li>
                     <li><a href="#achievements">Awards</a></li>
                     <li><a href="#books">Books</a></li>
-                    <li><a href="#gallery">Side Quests</a></li>
+                    <li><a href="#gallery">Side quests</a></li>
                     <li><a href="#contact">Contact</a></li>
                 </ul>
+                <a class="nav-cv" href="KusumBhattaraiSharma_CV.pdf" target="_blank" rel="noopener">CV</a>
+                <button class="theme-toggle" type="button" aria-label="Switch to dark mode">
+                    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+                </button>
+                <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
             </nav>
-            <button class="menu-toggle">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
         </div>
     </header>
 
     <main>
         <section id="hero">
-            <div class="space" aria-hidden="true">
-                <span class="nebula"></span>
-                </span>
-            </div>
-            <div class="content">
-                <h2 class="hero-name">Kusum Bhattarai Sharma</h2>
-                <p>> <span id="typewriter">Systems/Software Engineer</span><span id="cursor">_</span></p>
-                <div class="hero-stats">
-                    <div class="stat-item">
-                        <div class="stat-top"><span class="stat-value" data-target="3.88" data-decimals="2">0.00</span><span class="stat-unit">/4.0</span></div>
-                        <span class="stat-label">GPA</span>
-                    </div>
-                    <div class="stat-divider">|</div>
-                    <div class="stat-item">
-                        <div class="stat-top"><span class="stat-value" data-target="4">0</span><span class="stat-unit">+</span></div>
-                        <span class="stat-label">Roles</span>
-                    </div>
-                    <div class="stat-divider">|</div>
-                    <div class="stat-item">
-                        <div class="stat-top"><span class="stat-value" data-target="10">0</span><span class="stat-unit">+</span></div>
-                        <span class="stat-label">Projects</span>
+            <!-- daylight: the page as it first appears -->
+            <div class="hero-layer is-day">
+                <div class="meteors" data-meteors></div>
+                <div class="container hero-content">
+                    <h1 class="hero-name"><span>Kusum</span><span>Bhattarai Sharma</span></h1>
+                    <div class="hero-grid">
+                        <dl class="hero-facts">
+                            <dt>Studying</dt>
+                            <dd>Computer Science at Texas State University, with minors in Physics and Applied Mathematics. Class of 2027, GPA 3.88.</dd>
+                            <dt>Working on</dt>
+                            <dd>Parallel programming, scientific data compression and performance.</dd>
+                        </dl>
+                        <div class="hero-links">
+                            <a class="btn" href="KusumBhattaraiSharma_CV.pdf" target="_blank" rel="noopener">Read my CV</a>
+                            <a href="https://github.com/kusum-bhattarai" target="_blank" rel="noopener"><i class="fab fa-github" aria-hidden="true"></i>GitHub</a>
+                            <a href="https://www.linkedin.com/in/kusum-bhattarai-sharma" target="_blank" rel="noopener"><i class="fab fa-linkedin" aria-hidden="true"></i>LinkedIn</a>
+                        </div>
                     </div>
                 </div>
-                <div class="hero-social-icons">
-                    <a href="https://github.com/kusum-bhattarai" target="_blank"><i class="fab fa-github"></i></a>
-                    <a href="https://www.linkedin.com/in/kusum-bhattarai-sharma" target="_blank"><i class="fab fa-linkedin"></i></a>
-                    <a href="KusumBhattaraiSharma_Resume.pdf" target="_blank" download title="Download Resume"><i class="fas fa-file-alt"></i></a>
+            </div>
+            <!-- night: a star chart of M51, seen through a lens that follows the cursor -->
+            <div class="hero-layer is-night" aria-hidden="true">
+                <canvas class="galaxy" id="galaxy"></canvas>
+                <div class="meteors" data-meteors></div>
+                <div class="container hero-content">
+                    <p class="hero-name" aria-hidden="true"><span>Kusum</span><span>Bhattarai Sharma</span></p>
+                    <div class="hero-grid">
+                        <dl class="hero-facts">
+                            <dt>Studying</dt>
+                            <dd>Computer Science at Texas State University, with minors in Physics and Applied Mathematics. Class of 2027, GPA 3.88.</dd>
+                            <dt>Working on</dt>
+                            <dd>Parallel programming, scientific data compression and performance.</dd>
+                        </dl>
+                        <div class="hero-links">
+                            <a class="btn" href="KusumBhattaraiSharma_CV.pdf" target="_blank" rel="noopener" tabindex="-1">Read my CV</a>
+                            <a href="https://github.com/kusum-bhattarai" target="_blank" rel="noopener" tabindex="-1"><i class="fab fa-github" aria-hidden="true"></i>GitHub</a>
+                            <a href="https://www.linkedin.com/in/kusum-bhattarai-sharma" target="_blank" rel="noopener" tabindex="-1"><i class="fab fa-linkedin" aria-hidden="true"></i>LinkedIn</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="scroll-indicator" onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">
-                <div class="scroll-line"></div>
-                <span class="ready-prompt">Ready?<span class="ready-block"></span></span>
+            <div class="lens-hud" id="lens-hud" aria-hidden="true">
+                <span class="lens-coords" id="lens-coords"></span>
+                <span class="lens-hint" id="lens-hint"></span>
             </div>
         </section>
 
-        <section id="about" class="section">
-            <div class="container">
-                <h2 class="section-title">User_Profile</h2>
-                <div class="profile program-window">
-                    <div class="program-titlebar">
-                        <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
-                        <div class="title">profile.sys</div>
-                    </div>
-                    <div class="program-body profile-body">
-                        <div class="lanyard">
-                            <div class="lanyard-strap" aria-hidden="true"><span class="lanyard-clip"></span></div>
-                            <div class="badge" id="badge">
-                                <div class="badge-inner">
-                                    <button type="button" class="badge-face badge-front" aria-label="ID badge for Kusum Bhattarai Sharma. Flip for contact links">
-                                        <span class="badge-slot"></span>
-                                        <span class="badge-head">COMPUTER SCIENCE · TXST</span>
-                                        <span class="badge-photo"><img src="PicsPortfolio/profile/pp.png" alt=""></span>
-                                        <span class="badge-name">KUSUM<small>BHATTARAI SHARMA</small></span>
-                                        <span class="badge-fields">
-                                            <span><i>ROLE</i>Software Eng.</span>
-                                            <span><i>CLASS</i>2027</span>
-                                            <span><i>GPA</i>3.88</span>
-                                        </span>
-                                        <span class="badge-status"><span class="status-dot"></span>OPEN TO OPPORTUNITIES</span>
-                                        <span class="badge-barcode"></span>
-                                    </button>
-                                    <div class="badge-face badge-back">
-                                        <span class="badge-slot"></span>
-                                        <span class="badge-head">CONTACT</span>
-                                        <nav class="badge-links" aria-label="Contact links">
-                                            <a href="KusumBhattaraiSharma_Resume.pdf" target="_blank" rel="noopener">RESUME.PDF</a>
-                                            <a href="https://github.com/kusum-bhattarai" target="_blank" rel="noopener">GITHUB</a>
-                                            <a href="https://www.linkedin.com/in/kusum-bhattarai-sharma" target="_blank" rel="noopener">LINKEDIN</a>
-                                            <a href="#contact" class="badge-to-contact">SEND A MESSAGE</a>
-                                        </nav>
-                                        <button type="button" class="badge-flip-back">FLIP BACK</button>
-                                        <span class="badge-barcode"></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="profile-text">
-                            <p class="profile-prompt">&gt; whoami</p>
-                            <p class="profile-bio">Hi, I like building things and figuring out why they're slow or broken. I'm a CS student at Texas State (Physics and Math minor). I focus heavily on performance optimization and writing correct, thread-safe code. I have a good sense for debugging and for making things correct, not just fast.</p>
-                            <p class="profile-bio">My experience includes systems programming, performance optimization, C++, distributed systems, and ML infrastructure. RAG pipelines, low-latency systems, that kind of thing. I've won a few hackathons along the way (recently winning an AWS/V0 Hackathon out of 9700 participants), and I've usually got a cool side project running.</p>
-                            <p class="profile-bio">When I am not optimizing hot paths or profiling memory, I play chess, read philosophy, and follow astrophysics. I also have 12k+ trophies in Clash Royale, which originally inspired my C++ trading engine project.</p>
+        <section id="about" class="section chapter">
+            <div class="container chapter-grid">
+                <div class="chapter-rail">
+                    <span class="chapter-num">I</span>
+                    <h2 class="section-title">About</h2>
+                </div>
+                <div class="chapter-body">
+                    <div class="about">
+                        <figure class="portrait">
+                            <span class="portrait-sky" aria-hidden="true"></span>
+                            <img src="PicsPortfolio/profile/pp.png" alt="Kusum Bhattarai Sharma">
+                        </figure>
+                        <div class="about-text">
+                            <p class="about-lead">Hi, I like building things and figuring out why they&rsquo;re slow or broken.</p>
+                            <p class="profile-bio">I&rsquo;m a CS student at Texas State, minoring in physics and applied math. Most of what I build is systems code in C++, and I care about it being fast and still correct when it runs in parallel. I&rsquo;ve won a few hackathons along the way, most recently the AWS/Vercel H0 Hackathon out of 9,700 participants.</p>
+                            <p class="profile-bio">Away from a terminal I play chess, read philosophy and follow astrophysics. I also play a lot of Clash Royale, which is how my C++ matching engine started.</p>
                             <ul class="profile-now" id="profile-now"></ul>
-                            <p class="profile-hint"><span class="hint-key">CLICK</span><span class="hint-touch">TAP</span> THE BADGE TO FLIP IT</p>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Research: a paper in a PDF viewer -->
+        <section id="research" class="section chapter">
+            <div class="container chapter-grid">
+                <div class="chapter-rail">
+                    <span class="chapter-num">II</span>
+                    <h2 class="section-title">Research</h2>
+                </div>
+                <div class="chapter-body">
+                    <h3 class="works-head">Research interests</h3>
+                    <p class="interests">High-performance computing, parallel programming, distributed systems, scientific data compression, performance optimization, and computer science education.</p>
+                    <div class="works">
+                        <h3 class="works-head">Publications</h3>
+                        <ol class="refs">
+                            <li><span class="ref-n">1</span><p><strong>Bhattarai Sharma, K.</strong>, Wallace, I., Upreti, S., Kukde, R., &amp; Ashford-Hanserd, S. (2025). A qualitative study on the factors and mechanisms impacting STEM+C undergraduates&rsquo; enrollment and persistence. <i>Human Factors in Design, Engineering, and Computing, AHFE 2025 Hawaii International Conference</i>. <a href="https://doi.org/10.54941/ahfe1006958" target="_blank" rel="noopener">doi:10.54941/ahfe1006958</a></p></li>
+                            <li><span class="ref-n">2</span><p>Kukde, R., <strong>Bhattarai Sharma, K.</strong>, Ansenwado, A., &amp; Roundtree, A. (2026, in press). Designing and implementing an AI curriculum for youth in informal settings: A case study. <i>HCI International 2026 Proceedings</i>, Vol. 62, LNCS 17365. Springer.</p></li>
+                        </ol>
+                        <h3 class="works-head">Presentations</h3>
+                        <ol class="refs" start="3">
+                            <li><span class="ref-n">3</span><p>Wallace, I., Upreti, S., Saha, A. K., <strong>Bhattarai Sharma, K.</strong>, Sullivan, C., Hough, T. D., Kukde, R. D., &amp; Ashford-Hanserd, S. N. (2025, April). Examining aspects of cultural capital influencing persistence among Hispanic and Black students in computing education. <i>AERA Annual Meeting</i>, Denver, CO. Poster.</p></li>
+                            <li><span class="ref-n">4</span><p>Upreti, S., <strong>Bhattarai Sharma, K.</strong>, Wallace, I., Saha, A. K., Kukde, R., Hough, T., &amp; Ashford-Hanserd, S. (2024, October). An analysis of factors influencing Hispanic and Latina/o students in their decisions to enroll and persist in a computing program at an HSI in Texas. <i>SACNAS National Diversity in STEM Conference</i>, Phoenix, AZ. Poster.</p></li>
+                        </ol>
+                        <h3 class="works-head">Talks</h3>
+                        <ul class="talks">
+                            <li>&ldquo;AI and Chatbots&rdquo; workshop and demo, ACCEYSS Herstories Conference, Texas State University, March 2025</li>
+                            <li>Student panelist, Texas State AI Symposium, March 2026</li>
+                        </ul>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- Experience Section: chess_match -->
-        <section id="experience" class="section">
-            <div class="container">
-                <h2 class="section-title">Experiences.pgn</h2>
+        <section id="experience" class="section chapter">
+            <div class="container chapter-grid">
+                <div class="chapter-rail">
+                    <span class="chapter-num">III</span>
+                    <h2 class="section-title">Experience</h2>
+                </div>
+                <div class="chapter-body">
                 <div class="chess-match program-window">
-                    <div class="program-titlebar">
-                        <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
-                        <div class="title">chess_match.pgn — game in progress</div>
-                    </div>
                     <div class="program-body chess-layout">
                         <aside class="chess-side">
                             <div class="chess-board" id="chess-board">
@@ -156,134 +178,128 @@
                         </aside>
                         <ol class="scoresheet" id="scoresheet"></ol>
                     </div>
-                    <div class="program-statusline" id="chess-statusline">&gt; WHITE TO MOVE — CAREER STILL IN THE OPENING</div>
+                    <div class="program-statusline caption" id="chess-statusline">White to move. The career is still in its opening.</div>
                 </div>
 
                 <!-- the roles themselves; the list above is built from these, and a click opens one -->
                 <div class="exp-source" id="exp-source" hidden>
-                            <article class="experience-item exp-research" id="exp-stem" data-move="0">
-                                <span class="move-san">1. e4</span>
-                                <div class="exp-header">
-                                    <h3 class="exp-title">Undergraduate Research Assistant</h3>
-                                    <p class="exp-company">Texas State University</p>
-                                    <p class="exp-date">Jan 2024 – Dec 2025</p>
-                                </div>
-                                <div class="exp-body">
-                                    <ul>
-                                        <li>Developed Python algorithms using k-means clustering to analyze course-taking patterns across <strong>500+</strong> middle/high school students, enabling research team to identify STEM pathway trends across diverse student populations.</li>
-                                        <li>Lead author on qualitative research manuscript examining STEM+C enrollment at a Hispanic-Serving Institution, analyzing data from <strong>168 undergraduates</strong> and <strong>1,000+</strong> summer camp survey responses.</li>
-                                    </ul>
-                                </div>
-                            </article>
-                            <article class="experience-item exp-dev" id="exp-cads" data-move="1">
-                                <span class="move-san">2. Nf3</span>
-                                <div class="exp-header">
-                                    <h3 class="exp-title">Student Software Developer</h3>
-                                    <p class="exp-company">Center of Analytics & Data Science, Texas State University</p>
-                                    <p class="exp-date">Sep 2025 – Mar 2026</p>
-                                </div>
-                                <div class="exp-body">
-                                    <ul>
-                                        <li>Architected AI-driven proposal optimization engine implementing Hybrid RAG pipeline with FAISS vector search and cosine similarity ranking to evaluate narrative competency and provide actionable content restructuring recommendations.</li>
-                                        <li>Built faculty competency module using polymorphic web scraping with k-means clustering for research categorization, reducing team evaluation time by <strong>80%</strong> and auto-calculating a 0–10 "Fit Score" against federal solicitation criteria.</li>
-                                    </ul>
-                                </div>
-                            </article>
-                            <article class="experience-item exp-research" id="exp-xr" data-move="2">
-                                <span class="move-san">3. Bc4</span>
-                                <div class="exp-header">
-                                    <h3 class="exp-title">Undergraduate Research Assistant</h3>
-                                    <p class="exp-company">Department of Engineering, Texas State University</p>
-                                    <p class="exp-date">Dec 2025 – Mar 2026</p>
-                                </div>
-                                <div class="exp-body">
-                                    <ul>
-                                        <li>Engineered low-latency voice-to-voice XR agent for Magic Leap 2, integrating async FastAPI and Socket.IO backend with event-driven architecture for concurrent full-duplex audio streams, achieving <strong>&lt;150ms</strong> audio processing latency.</li>
-                                        <li>Built context-aware knowledge engine using LangChain and ChromaDB, indexing 3 technical safety manuals with semantic search, deployed to <strong>40 students</strong> achieving <strong>&gt;90%</strong> user satisfaction.</li>
-                                    </ul>
-                                </div>
-                            </article>
-                            <article class="experience-item exp-data" id="exp-thrc" data-move="3">
-                                <span class="move-san">4. O-O</span>
-                                <div class="exp-header">
-                                    <h3 class="exp-title">AI & Data Researcher</h3>
-                                    <p class="exp-company">THRC, Texas State University</p>
-                                    <p class="exp-date">Jan 2026 – Present</p>
-                                </div>
-                                <div class="exp-body">
-                                    <ul>
-                                        <li>Engineered multi-source data integration pipeline merging five years of CDC BRFSS SMART survey data (2015–2019) with MSA-level Distress Community Index (DCI) spatial statistics, producing a master dataset for population health analysis.</li>
-                                        <li>Implemented spatial analytics (Global/Local Moran's I via PySAL, KNN spatial weights k=6, spatial Gini coefficient) and authored structured methodological documentation for data pipeline reproducibility.</li>
-                                        <li>Developed MSA-level aggregation and LISA cluster classification (HH/LL/HL/LH) with population-weighted shares, enabling identification of geographic health disparity patterns across U.S. metro areas.</li>
-                                    </ul>
-                                </div>
-                            </article>
-                            <article class="experience-item exp-dev" id="exp-ia" data-move="4">
-                                <span class="move-san">5. d3</span>
-                                <div class="exp-header">
-                                    <h3 class="exp-title">Instructional Assistant</h3>
-                                    <p class="exp-company">CS 3398 Software Engineering, Texas State University</p>
-                                    <p class="exp-date">Aug 2026 – Present</p>
-                                </div>
-                                <div class="exp-body">
-                                    <ul>
-                                        <li>Review student team code for the semester-long software engineering project, giving feedback on design, testing and Git workflow.</li>
-                                        <li>Support teams through debugging and project questions across the course.</li>
-                                    </ul>
-                                </div>
-                            </article>
+                    <article class="experience-item exp-research" id="exp-stem">
+                        <div class="exp-header">
+                            <h3 class="exp-title">Undergraduate Research Assistant</h3>
+                            <p class="exp-company">ACCEYSS Lab, Texas State University</p>
+                            <p class="exp-date">Jan 2024 – Dec 2025</p>
+                        </div>
+                        <div class="exp-body">
+                            <ul>
+                                        <li>Studied how cultural capital influences Black and Hispanic students&rsquo; enrollment and persistence in computing on an <strong>NSF-supported</strong> research team; refined qualitative codebooks, ran thematic analysis and visualized survey results.</li>
+                                        <li>Applied Python k-means clustering to course-taking patterns of <strong>500+</strong> middle and high school students to identify STEM pathways. First-author paper at AHFE 2025; posters at AERA and SACNAS.</li>
+                                        <li>Co-designed a programming and AI curriculum for the lab&rsquo;s STEAM summer camps (ages 13–17), used at <strong>10+</strong> camp sites across Texas with over <strong>90%</strong> positive feedback; published in HCI International 2026.</li>
+                            </ul>
+                        </div>
+                    </article>
+                    <article class="experience-item exp-dev" id="exp-cads">
+                        <div class="exp-header">
+                            <h3 class="exp-title">Student Software Developer</h3>
+                            <p class="exp-company">Center for Analytics and Data Science, Texas State University</p>
+                            <p class="exp-date">Sep 2025 – Mar 2026</p>
+                        </div>
+                        <div class="exp-body">
+                            <ul>
+                                        <li>Built a hybrid retrieval pipeline (FAISS, cosine ranking) for evaluating faculty grant proposals.</li>
+                                        <li>Built a research-team fit module using publication clustering and solicitation criteria, cutting review time by <strong>80%</strong>.</li>
+                            </ul>
+                        </div>
+                    </article>
+                    <article class="experience-item exp-research" id="exp-xr">
+                        <div class="exp-header">
+                            <h3 class="exp-title">Undergraduate Research Assistant</h3>
+                            <p class="exp-company">Department of Engineering, Texas State University</p>
+                            <p class="exp-date">Dec 2025 – Mar 2026</p>
+                        </div>
+                        <div class="exp-body">
+                            <ul>
+                                        <li>Built a voice-to-voice XR assistant for Magic Leap 2 on an event-driven, asynchronous FastAPI and Socket.IO backend, keeping full-duplex audio latency under <strong>150 ms</strong> across concurrent sessions.</li>
+                                        <li>Grounded responses in three technical safety manuals using LangChain and ChromaDB; deployed to <strong>40</strong> students with over <strong>90%</strong> satisfaction.</li>
+                            </ul>
+                        </div>
+                    </article>
+                    <article class="experience-item exp-data" id="exp-thrc">
+                        <div class="exp-header">
+                            <h3 class="exp-title">AI and Data Researcher</h3>
+                            <p class="exp-company">Translational Health and Research Center, Texas State University</p>
+                            <p class="exp-date">Jan 2026 – Present</p>
+                        </div>
+                        <div class="exp-body">
+                            <ul>
+                                        <li>Built and maintain a <strong>1.14-million-record</strong> CDC survey dataset linked to a community deprivation index across <strong>157</strong> metro areas, plus a county-level robustness panel; manuscript in preparation.</li>
+                                        <li>Ran global and local Moran&rsquo;s I, LISA cluster and spatial Gini analyses to map where poor health and deprivation concentrate.</li>
+                                        <li>Built four analysis-ready county datasets (~3,140 counties each) linking women&rsquo;s cancer and cardiovascular mortality to social capital, Medicaid expansion and 115 AHRQ measures; caught 49 variables missing from a newer AHRQ release and traced a mortality-rate discrepancy to a population-denominator difference.</li>
+                            </ul>
+                        </div>
+                    </article>
+                    <article class="experience-item exp-dev" id="exp-ia">
+                        <div class="exp-header">
+                            <h3 class="exp-title">Instructional Assistant</h3>
+                            <p class="exp-company">CS 3398 Software Engineering, Texas State University</p>
+                            <p class="exp-date">Aug 2026 – Present</p>
+                        </div>
+                        <div class="exp-body">
+                            <ul>
+                                        <li>Review team codebases, commits and pull requests, giving feedback on code quality, Git workflow and design decisions.</li>
+                                        <li>Support course delivery and project evaluation.</li>
+                            </ul>
+                        </div>
+                    </article>
+                </div>
+            
                 </div>
             </div>
         </section>
 
         <!-- Projects Section: battle_deck -->
-        <section id="projects" class="section">
-            <div class="container">
-                <h2 class="section-title">Projects.exe</h2>
-                <div class="workstation program-window">
-                    <div class="program-titlebar">
-                        <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
-                        <div class="title">workstation.exe</div>
-                    </div>
-                    <div class="program-body">
-                        <div class="monitor">
-                            <div class="monitor-bezel">
-                                <div class="monitor-screen" id="desk-screen">
-                                    <div class="desk-wallpaper" aria-hidden="true">KusumOS<span>v4.0</span></div>
-                                    <div class="desk-icons" id="desk-icons"></div>
-                                    <div class="desk-windows" id="desk-windows"></div>
-                                    <div class="desk-taskbar">
-                                        <span class="desk-start">KUSUMOS</span>
-                                        <span class="desk-tasks" id="desk-tasks"></span>
-                                        <span class="desk-clock" id="desk-clock"></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="monitor-neck"></div>
-                            <div class="monitor-base"></div>
-                        </div>
-                        <div class="keyboard">
-                            <div class="kb-top">
-                                <span class="kb-brand">KUSUMOS</span>
-                                <div class="kb-oled" id="kb-oled" aria-live="polite"></div>
-                            </div>
-                            <div class="kb-keys" id="kb-keys"></div>
+        <section id="projects" class="section chapter">
+            <div class="container chapter-grid">
+                <div class="chapter-rail">
+                    <span class="chapter-num">IV</span>
+                    <h2 class="section-title">Projects</h2>
+                </div>
+                <div class="chapter-body">
+                    <div class="showcase" id="showcase">
+                        <div class="showcase-stage">
+                            <p class="sc-count" aria-hidden="true"><span id="sc-index">01</span> / <span id="sc-total">04</span></p>
+                            <div class="sc-screens" id="sc-screens"></div>
+                            <div class="sc-texts" id="sc-texts"></div>
+                            <div class="sc-progress" aria-hidden="true"><span id="sc-bar"></span></div>
                         </div>
                     </div>
-                    <div class="program-statusline" id="desk-statusline"></div>
+                    <h3 class="works-head catalogue-head">All projects</h3>
+                    <div class="works-catalogue">
+                        <ol class="catalogue" id="catalogue"></ol>
+                        <aside class="plate" id="plate" aria-hidden="true">
+                            <figure class="plate-frame"><img id="plate-img" alt=""></figure>
+                            <p class="plate-cap" id="plate-cap"></p>
+                        </aside>
+                    </div>
+                    <div class="skill-index">
+                        <div class="skill-index-head">
+                            <h3 class="works-head">Technical skills</h3>
+                            <p class="skill-index-note" id="index-note">Select a skill to see the projects that use it.</p>
+                        </div>
+                        <div class="index-cols" id="skill-index"></div>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- Achievements Section: trophy_hall -->
-        <section id="achievements" class="section">
-            <div class="container">
-                <h2 class="section-title">Achievements.sav</h2>
+        <section id="achievements" class="section chapter">
+            <div class="container chapter-grid">
+                <div class="chapter-rail">
+                    <span class="chapter-num">V</span>
+                    <h2 class="section-title">Awards</h2>
+                </div>
+                <div class="chapter-body">
                 <div class="trophy-case program-window">
-                    <div class="program-titlebar">
-                        <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
-                        <div class="title">trophy_case.exe</div>
-                    </div>
                     <div class="program-body trophy-body">
                         <div class="cabinet" id="cabinet">
                             <div class="cabinet-shelf"></div>
@@ -292,45 +308,47 @@
                         </div>
                         <div class="plaque" id="plaque" aria-live="polite"></div>
                     </div>
-                    <div class="program-statusline" id="trophy-statusline"></div>
+                    <div class="program-statusline caption" id="trophy-statusline"></div>
+                </div>
+            
                 </div>
             </div>
         </section>
 
         <!-- Books Section: bookshelf -->
-        <section id="books" class="section">
-            <div class="container">
-                <h2 class="section-title">Books.epub</h2>
-
+        <section id="books" class="section chapter">
+            <div class="container chapter-grid">
+                <div class="chapter-rail">
+                    <span class="chapter-num">VI</span>
+                    <h2 class="section-title">Books</h2>
+                </div>
+                <div class="chapter-body">
                 <!-- bookshelf.db -->
                 <div class="bookshelf program-window">
-                    <div class="program-titlebar">
-                        <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
-                        <div class="title">bookshelf.db</div>
-                    </div>
                     <div class="program-body">
                         <label class="shelf-search">
-                            <span class="shelf-search-prompt">&gt; find</span>
+                            <span class="shelf-search-prompt">Find</span>
                             <input type="search" id="shelf-search" placeholder="title, author, vibe" autocomplete="off" spellcheck="false">
                         </label>
                         <div class="shelf" id="shelf"></div>
                     </div>
-                    <div class="program-statusline" id="shelf-statusline" aria-live="polite"></div>
+                    <div class="program-statusline caption" id="shelf-statusline" aria-live="polite"></div>
+                </div>
+            
                 </div>
             </div>
         </section>
 
         <!-- Side Quests: character select + memory card -->
-        <section id="gallery" class="section">
-            <div class="container">
-                <h2 class="section-title">Side_Quests.log</h2>
-
+        <section id="gallery" class="section chapter">
+            <div class="container chapter-grid">
+                <div class="chapter-rail">
+                    <span class="chapter-num">VII</span>
+                    <h2 class="section-title">Side quests</h2>
+                </div>
+                <div class="chapter-body">
                 <!-- quest_console.exe -->
                 <div class="quest-console program-window">
-                    <div class="program-titlebar">
-                        <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
-                        <div class="title">quest_console.exe</div>
-                    </div>
                     <div class="program-body">
                         <div class="cart-rack" id="cart-rack"></div>
                         <div class="console">
@@ -349,43 +367,42 @@
                             </div>
                         </div>
                     </div>
-                    <div class="program-statusline" id="quest-statusline">&gt; INSERT A CARTRIDGE</div>
+                    <div class="program-statusline caption" id="quest-statusline">Insert a cartridge to play.</div>
                 </div>
 
                 <div class="memory-card program-window">
-                    <div class="program-titlebar">
-                        <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
-                        <div class="title">memory_card.sav — saved moments</div>
-                    </div>
                     <div class="program-body">
                         <div class="save-strip" id="save-strip"></div>
                     </div>
-                    <div class="program-statusline">&gt; 8 SLOTS DETECTED — SCROLL SIDEWAYS TO BROWSE</div>
+                    <div class="program-statusline caption">Eight saved moments. Scroll sideways for the rest.</div>
+                </div>
+            
                 </div>
             </div>
         </section>
 
         <!-- Contact Section: final_boss -->
-        <section id="contact" class="section">
-            <div class="container">
-                <h2 class="section-title">Contact.exe</h2>
-                <div class="boss-window program-window">
-                    <div class="program-titlebar">
-                        <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
-                        <div class="title">contact.exe</div>
-                    </div>
-                    <div class="program-body">
+        <section id="contact" class="section chapter">
+            <div class="container chapter-grid">
+                <div class="chapter-rail">
+                    <span class="chapter-num">VIII</span>
+                    <h2 class="section-title">Contact</h2>
+                </div>
+                <div class="chapter-body">
+                    <div class="contact-layout">
+                        <p class="contact-lead">Questions about my research or a project? Write to me here.</p>
                         <form action="https://formspree.io/f/mgorgenq" method="POST" class="contact-form">
                             <div class="form-group">
-                                <input type="email" name="email" placeholder="your email" required>
+                                <label for="cf-email">Your email</label>
+                                <input type="email" id="cf-email" name="email" placeholder="name@university.edu" autocomplete="email" required>
                             </div>
                             <div class="form-group">
-                                <textarea name="message" placeholder="your message" required></textarea>
+                                <label for="cf-message">Message</label>
+                                <textarea id="cf-message" name="message" required></textarea>
                             </div>
-                            <button type="submit" class="btn">Send_Message</button>
+                            <button type="submit" class="btn">Send message</button>
                         </form>
                     </div>
-                    <div class="program-statusline">&gt; USUALLY REPLIES WITHIN 24H</div>
                 </div>
             </div>
         </section>
@@ -393,8 +410,13 @@
 
     <footer id="footer">
         <div class="container">
-            <p>&copy; 2026 Kusum Bhattarai Sharma. All Rights Reserved.</p>
-            <p class="footer-sub">KusumOS v4.0</p>
+            <p>&copy; 2026 Kusum Bhattarai Sharma</p>
+            <nav class="footer-links" aria-label="Elsewhere">
+                <a href="KusumBhattaraiSharma_CV.pdf" target="_blank" rel="noopener">CV</a>
+                <a href="https://github.com/kusum-bhattarai" target="_blank" rel="noopener">GitHub</a>
+                <a href="https://www.linkedin.com/in/kusum-bhattarai-sharma" target="_blank" rel="noopener">LinkedIn</a>
+            </nav>
+            <p class="footer-sub">KusumOS v5</p>
         </div>
     </footer>
 
@@ -407,7 +429,7 @@
             <div class="program-titlebar">
                 <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
                 <div class="title" id="ed-file"></div>
-                <button type="button" class="bd-close" id="ed-close" aria-label="Close">[x]</button>
+                <button type="button" class="bd-close" id="ed-close" aria-label="Close">&times;</button>
             </div>
             <div class="ed-body">
                 <span class="ed-move" id="ed-move"></span>
@@ -416,7 +438,7 @@
                 <p class="ed-date" id="ed-date"></p>
                 <div class="ed-bullets" id="ed-bullets"></div>
             </div>
-            <div class="program-statusline">&gt; <span class="hint-key">ESC</span><span class="hint-touch">TAP OUTSIDE</span> TO CLOSE</div>
+            <div class="program-statusline caption"><span class="hint-key">Esc</span><span class="hint-touch">Tap outside</span> to close</div>
         </div>
     </dialog>
 
@@ -425,7 +447,7 @@
             <div class="program-titlebar bd-fade">
                 <div class="buttons"><div class="close"></div><div class="minimize"></div><div class="zoom"></div></div>
                 <div class="title" id="bd-file"></div>
-                <button type="button" class="bd-close" id="bd-close" aria-label="Close book">[x]</button>
+                <button type="button" class="bd-close" id="bd-close" aria-label="Close book">&times;</button>
             </div>
             <div class="bd-body">
                 <div class="bd-cover-wrap" id="bd-cover"></div>
@@ -440,7 +462,7 @@
                     </div>
                 </div>
             </div>
-            <div class="program-statusline bd-fade">&gt; <span class="hint-key">ESC</span><span class="hint-touch">TAP OUTSIDE</span> TO PUT IT BACK</div>
+            <div class="program-statusline bd-fade"><span class="hint-key">Esc</span><span class="hint-touch">Tap outside</span> to put it back</div>
         </div>
     </dialog>
 
